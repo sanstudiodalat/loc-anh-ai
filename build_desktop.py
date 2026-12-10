@@ -10,6 +10,8 @@ from make_icon import generate_logo_png, generate_macos_icns, generate_windows_i
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     root = Path(__file__).resolve().parent
     sep = ";" if sys.platform.startswith("win") else ":"
     static_arg = f"{root / 'static'}{sep}static"

@@ -9,6 +9,9 @@ on:
 permissions:
   contents: write
 
+env:
+  PYTHONIOENCODING: utf-8
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -39,7 +42,11 @@ jobs:
       - name: Build macOS APP
         run: |
           python3 build_desktop.py
-          cd dist && zip -r "../Loc-Anh-AI-macOS.zip" "*.app"
+          APP_PATH="dist/Lọc Ảnh AI by Sanstudiodalat.app"
+          xattr -cr "$APP_PATH" || true
+          codesign --force -s - "$APP_PATH/Contents/MacOS/Lọc Ảnh AI by Sanstudiodalat" || true
+          codesign --force -s - "$APP_PATH" || true
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "Loc-Anh-AI-macOS.zip"
       - name: Upload macOS APP artifact
         uses: actions/upload-artifact@v4
         with:
