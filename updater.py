@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 BUNDLED_VERSION = "1.0.0"
 # You can set a default manifest URL here before building .app / .exe
-DEFAULT_UPDATE_URL = ""
+DEFAULT_UPDATE_URL = "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/manifest.json"
 
 APP_DATA_DIR = Path.home() / ".loc_anh_ai"
 UPDATES_DIR = APP_DATA_DIR / "updates"

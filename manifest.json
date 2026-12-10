@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "notes": "Phiên bản đầu tiên - Lọc Ảnh AI by Sanstudiodalat",
-  "base_url": "",
+  "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
       "sha256": "5f6dc66ddbf371ba5efa63fbfc10889ab0668542dc53bb72d905a6e6227f45d3"
@@ -10,7 +10,7 @@
       "sha256": "65977b47ef39a71b81a769c2f1bdab579035abf49e6077d40260b5f02c9ceb6d"
     },
     "static/index.html": {
-      "sha256": "5dc6eb0503fbb7f23972dce8e7c627bca5d8ee8274f88ed8345853ca9e403781"
+      "sha256": "2b51f10b64cabf01d1ae003152e999508982b0c50ebbd908fb6acee8cbdf78f9"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"
