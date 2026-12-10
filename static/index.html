@@ -445,6 +445,7 @@
         </div>
       </div>
       <div class="row" style="gap: 8px;">
+        <button type="button" id="btnLicense" onclick="openLicenseModal()" style="font-size: 12.5px; color: #fde68a; border-color: rgba(245, 158, 11, 0.4);">🔑 <span id="licenseBadge">Bản quyền</span></button>
         <button type="button" id="btnUpdate" onclick="openUpdateModal()" style="font-size: 12.5px; color: #d1d5db;">Cập nhật (<span id="appVersionBadge">v1.0.0</span>)</button>
         <button type="button" onclick="quitApp()" style="font-size: 12.5px; color: var(--muted);">Thoát App</button>
       </div>
@@ -596,6 +597,25 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+
+  <!-- LICENSE / TRIAL KEY MODAL -->
+  <div id="licenseModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-title" style="margin-bottom: 10px;">
+        <span>Kích hoạt Key dùng thử / Bản quyền</span>
+        <button type="button" id="btnCloseLicense" onclick="closeLicenseModal()" style="padding: 4px 10px; font-size: 12px;">Đóng</button>
+      </div>
+      <div id="licenseInfoBox" class="scan-info" style="margin-bottom: 12px;">Chưa kích hoạt.</div>
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px;">Nhập mã Key (VD: <span class="mono">SAN-TRIAL-20261217-XXXXXXXX</span>):</label>
+        <input type="text" id="licenseKeyInput" class="mono" placeholder="SAN-TRIAL-..." />
+      </div>
+      <div id="licenseErrorBox" class="scan-info err hidden" style="margin-bottom: 12px;"></div>
+      <div class="row">
+        <button type="button" class="primary" onclick="submitLicenseKey()">Kích hoạt Key</button>
+      </div>
+    </div>
+  </div>
 
   <!-- UPDATE MODAL -->
   <div id="updateModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeUpdateModal()">
@@ -1053,6 +1073,86 @@
       setTimeout(() => location.reload(), 1200);
     }
 
+    // --- License / Trial Key UI ---
+    let isLicenseActivated = false;
+
+    async function loadLicenseInfo() {
+      try {
+        const res = await fetch("/api/license");
+        const data = await res.json();
+        isLicenseActivated = Boolean(data.activated);
+        const badge = document.getElementById("licenseBadge");
+        const btn = document.getElementById("btnLicense");
+        const infoBox = document.getElementById("licenseInfoBox");
+        const closeBtn = document.getElementById("btnCloseLicense");
+
+        if (isLicenseActivated) {
+          if (data.expires_at === "LIFETIME") {
+            badge.textContent = "PRO Vĩnh viễn";
+            infoBox.className = "scan-info ok";
+            infoBox.textContent = `Đã kích hoạt gói PRO Vĩnh viễn (${data.key_masked}).`;
+          } else {
+            badge.textContent = `${data.tier === "TRIAL" ? "Dùng thử" : "PRO"}: còn ${data.days_left} ngày`;
+            infoBox.className = "scan-info ok";
+            infoBox.textContent = `Key ${data.key_masked} • Hạn dùng đến ${data.expires_at} (còn ${data.days_left} ngày).`;
+          }
+          btn.style.color = "#6ee7b7";
+          btn.style.borderColor = "rgba(16, 185, 129, 0.45)";
+          closeBtn.classList.remove("hidden");
+        } else {
+          badge.textContent = "Chưa kích hoạt";
+          infoBox.className = "scan-info err";
+          infoBox.textContent = data.message || "Vui lòng nhập Key dùng thử hoặc bản quyền để sử dụng.";
+          btn.style.color = "#fda4af";
+          btn.style.borderColor = "rgba(244, 63, 94, 0.45)";
+          closeBtn.classList.add("hidden");
+          openLicenseModal();
+        }
+      } catch (e) {}
+    }
+
+    function openLicenseModal() {
+      document.getElementById("licenseErrorBox").classList.add("hidden");
+      document.getElementById("licenseModal").classList.remove("hidden");
+    }
+
+    function closeLicenseModal() {
+      if (!isLicenseActivated) return;
+      document.getElementById("licenseModal").classList.add("hidden");
+    }
+
+    async function submitLicenseKey() {
+      const key = document.getElementById("licenseKeyInput").value.trim();
+      const errBox = document.getElementById("licenseErrorBox");
+      if (!key) {
+        errBox.textContent = "Vui lòng nhập mã Key.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      try {
+        const res = await fetch("/api/activate-key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key })
+        });
+        const data = await res.json();
+        if (data.error) {
+          errBox.textContent = data.error;
+          errBox.classList.remove("hidden");
+          return;
+        }
+        errBox.classList.add("hidden");
+        document.getElementById("licenseKeyInput").value = "";
+        await loadLicenseInfo();
+        closeLicenseModal();
+        showToast("Kích hoạt Key thành công!");
+      } catch (e) {
+        errBox.textContent = "Lỗi kích hoạt: " + e.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    loadLicenseInfo();
     loadVersionInfo();
   </script>
 </body>

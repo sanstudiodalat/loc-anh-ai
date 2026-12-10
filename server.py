@@ -18,6 +18,7 @@ import webbrowser
 
 from PIL import Image
 
+from license_mgr import activate_key, get_license_status
 from updater import (
     BUNDLED_VERSION,
     UPDATES_DIR,
@@ -177,6 +178,10 @@ class PickerHandler(BaseHTTPRequestHandler):
             self.wfile.write(data)
             return
 
+        if parsed.path == "/api/license":
+            self._send_json(get_license_status())
+            return
+
         if parsed.path == "/api/version":
             ver, is_hot = get_current_version()
             self._send_json({
@@ -252,7 +257,22 @@ class PickerHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if self.path == "/api/activate-key":
+            try:
+                status = activate_key(str(body.get("key") or ""))
+                self._send_json(status)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return
+
         if self.path == "/api/run":
+            lic = get_license_status()
+            if not lic.get("activated"):
+                self._send_json(
+                    {"error": lic.get("message") or "Vui lòng nhập Key dùng thử hoặc bản quyền để sử dụng."},
+                    HTTPStatus.FORBIDDEN,
+                )
+                return
             self._handle_run(body)
             return
 

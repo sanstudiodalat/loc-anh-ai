@@ -92,12 +92,18 @@ class TestMatcher(unittest.TestCase):
             self.assertFalse((dest_dir / "RAF_0001.RAF").exists())
 
     def test_http_api_roundtrip(self) -> None:
+        import license_mgr
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             raw_dir = root / "RAW"
             dest_dir = root / "OUT"
             raw_dir.mkdir()
             (raw_dir / "NEF_1001.NEF").write_bytes(b"nef1001")
+
+            orig_data, orig_lic = license_mgr.APP_DATA_DIR, license_mgr.LICENSE_FILE
+            license_mgr.APP_DATA_DIR = root / "lic"
+            license_mgr.LICENSE_FILE = license_mgr.APP_DATA_DIR / "license.json"
+            license_mgr.activate_key(license_mgr.generate_key(days=7))
 
             srv = ThreadingHTTPServer(("127.0.0.1", 0), PickerHandler)
             port = srv.server_address[1]
@@ -121,6 +127,7 @@ class TestMatcher(unittest.TestCase):
                 self.assertEqual(body["matched_count"], 1)
                 self.assertTrue((dest_dir / "NEF_1001.NEF").exists())
             finally:
+                license_mgr.APP_DATA_DIR, license_mgr.LICENSE_FILE = orig_data, orig_lic
                 srv.shutdown()
                 srv.server_close()
 
@@ -177,6 +184,7 @@ class TestMatcher(unittest.TestCase):
             self.assertFalse((dest_dir / "IMG_0001.CR3").exists())
 
     def test_http_api_visual_upload_roundtrip(self) -> None:
+        import license_mgr
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             raw_dir = root / "RAW"
@@ -184,6 +192,11 @@ class TestMatcher(unittest.TestCase):
             raw_dir.mkdir()
             (raw_dir / "DSC_0500.ARW").write_bytes(b"arw500")
             self._make_sample_image("sunset").save(raw_dir / "DSC_0500.jpg", quality=95)
+
+            orig_data, orig_lic = license_mgr.APP_DATA_DIR, license_mgr.LICENSE_FILE
+            license_mgr.APP_DATA_DIR = root / "lic"
+            license_mgr.LICENSE_FILE = license_mgr.APP_DATA_DIR / "license.json"
+            license_mgr.activate_key(license_mgr.generate_key(days=7))
 
             buf = BytesIO()
             self._make_sample_image("sunset").resize((120, 80)).save(buf, format="JPEG", quality=65)
@@ -214,6 +227,7 @@ class TestMatcher(unittest.TestCase):
                 self.assertEqual(body["matched_count"], 1)
                 self.assertTrue((dest_dir / "DSC_0500.ARW").exists())
             finally:
+                license_mgr.APP_DATA_DIR, license_mgr.LICENSE_FILE = orig_data, orig_lic
                 srv.shutdown()
                 srv.server_close()
 
@@ -339,6 +353,30 @@ class TestMatcher(unittest.TestCase):
                 updater.LOCAL_MANIFEST_FILE = orig_man
                 srv.shutdown()
                 srv.server_close()
+
+    def test_license_trial_and_expiry(self) -> None:
+        from datetime import date, timedelta
+        import license_mgr
+
+        trial_key = license_mgr.generate_key(days=7, tier="TRIAL")
+        info = license_mgr.verify_key(trial_key)
+        self.assertTrue(info["valid"])
+        self.assertEqual(info["tier"], "TRIAL")
+        self.assertEqual(info["days_left"], 7)
+
+        # Expired when checked 8 days in the future
+        with self.assertRaises(ValueError):
+            license_mgr.verify_key(trial_key, today=date.today() + timedelta(days=8))
+
+        # Tampered signature rejected
+        bad_key = trial_key[:-1] + ("0" if trial_key[-1] != "0" else "1")
+        with self.assertRaises(ValueError):
+            license_mgr.verify_key(bad_key)
+
+        # Lifetime key
+        life_key = license_mgr.generate_key(days=None, tier="PRO")
+        life_info = license_mgr.verify_key(life_key, today=date.today() + timedelta(days=3650))
+        self.assertEqual(life_info["expires_at"], "LIFETIME")
 
 
 if __name__ == "__main__":
