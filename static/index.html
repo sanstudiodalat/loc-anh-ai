@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lọc Ảnh AI by Sanstudiodalat — SAN Studio - Chụp Ảnh Đà Lạt</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --card: #121622;
+      --card-2: #181d2c;
+      --border: #252c40;
+      --border-light: #36415e;
+      --text: #f3f6fc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --cyan: #38bdf8;
+      --indigo: #6366f1;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --radius: 13px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse 70% 45% at 15% 0%, rgba(99, 102, 241, 0.16) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 88% 5%, rgba(56, 189, 248, 0.12) 0%, transparent 70%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(99, 102, 241, 0.22);
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 55%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 3px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+    .brand-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #bae6fd;
+      -webkit-text-fill-color: #bae6fd;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.28) 0%, rgba(79, 70, 229, 0.28) 100%);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .card {
+      background: linear-gradient(180deg, #161b2a 0%, var(--card) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #f8fafc;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      box-shadow: 0 3px 10px rgba(59, 130, 246, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 9px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: #0c0f18;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: #60a5fa;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(59, 130, 246, 0.22);
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+    /* Elevated 3D tactile buttons */
+    button {
+      border: 1px solid #38435e;
+      background: linear-gradient(180deg, #273047 0%, #1a2132 100%);
+      color: #f1f5f9;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow:
+        0 2px 0 #090c14,
+        0 4px 12px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.1s ease, box-shadow 0.14s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover:not(:disabled) {
+      background: linear-gradient(180deg, #313d5a 0%, #222b40 100%);
+      border-color: #60a5fa;
+      box-shadow:
+        0 2px 0 #090c14,
+        0 6px 16px rgba(59, 130, 246, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow:
+        0 1px 0 #090c14,
+        0 2px 5px rgba(0, 0, 0, 0.45),
+        inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    button.primary {
+      background: linear-gradient(180deg, #4f46e5 0%, #2563eb 100%);
+      border-color: #60a5fa;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow:
+        0 3px 0 #1e3a8a,
+        0 8px 22px rgba(37, 99, 235, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #6366f1 0%, #3b82f6 100%);
+      border-color: #93c5fd;
+      box-shadow:
+        0 3px 0 #1e3a8a,
+        0 10px 26px rgba(59, 130, 246, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    button.primary:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1e3a8a, 0 3px 8px rgba(37, 99, 235, 0.35);
+    }
+    button.danger {
+      background: linear-gradient(180deg, #9f1239 0%, #6b0f2b 100%);
+      border-color: #e11d48;
+      color: #ffe4e6;
+      box-shadow:
+        0 2px 0 #3f0618,
+        0 5px 14px rgba(225, 29, 72, 0.28),
+        inset 0 1px 0 rgba(255, 200, 210, 0.22);
+    }
+    button.danger:hover:not(:disabled) {
+      background: linear-gradient(180deg, #be123c 0%, #881337 100%);
+      border-color: #fb7185;
+    }
+    .scan-info {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .scan-info.ok { color: #34d399; }
+    .scan-info.err { color: #fb7185; }
+    .tabs {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: #0c0f17;
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent;
+      border: 1px solid transparent;
+      box-shadow: none;
+      color: var(--muted);
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .tab:hover:not(:disabled) {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: transparent;
+      box-shadow: none;
+      color: #e2e8f0;
+    }
+    .tab.active {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #60a5fa;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow:
+        0 2px 0 #1e3a8a,
+        0 4px 12px rgba(37, 99, 235, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .dropzone {
+      border: 2px dashed #3b4766;
+      border-radius: 11px;
+      padding: 26px 16px;
+      text-align: center;
+      background: linear-gradient(180deg, #0e121c 0%, #0b0e16 100%);
+      cursor: pointer;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.15);
+    }
+    .dropzone p { margin: 4px 0; font-size: 13.5px; color: var(--muted); }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px 16px;
+      margin-top: 8px;
+    }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    input[type="checkbox"] {
+      accent-color: #3b82f6;
+      width: 15px;
+      height: 15px;
+    }
+    .actions-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: linear-gradient(180deg, #1b2234 0%, #141926 100%);
+      border: 1px solid var(--border);
+      border-top: 2px solid #38bdf8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .stat:nth-child(2) { border-top-color: #818cf8; }
+    .stat.green { border-top-color: var(--green); }
+    .stat.red { border-top-color: var(--red); }
+    .stat.amber { border-top-color: var(--amber); }
+    .stat .val { font-size: 22px; font-weight: 800; color: #f8fafc; }
+    .stat .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .stat.green .val { color: #34d399; }
+    .stat.red .val { color: #fb7185; }
+    .stat.amber .val { color: #fbbf24; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .badge.matched { background: var(--green-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge.unmatched { background: var(--red-bg); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge.ambiguous { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:hover {
+      background: rgba(59, 130, 246, 0.05);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+    .thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      background: #090b10;
+      display: block;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+    .thumb-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .visual-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.12) 0%, rgba(99, 102, 241, 0.08) 100%);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.75);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      background: linear-gradient(180deg, #182032 0%, #111622 100%);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid #3b82f6;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 15px rgba(59, 130, 246, 0.25);
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <img class="brand-logo" src="/logo.png" alt="SAN Studio - Chụp Ảnh Đà Lạt" />
+        <div>
+          <h1>Lọc Ảnh AI <span class="brand-tag">by Sanstudiodalat</span></h1>
+          <div class="subtitle">SAN Studio - Chụp Ảnh Đà Lạt • Tự động lọc &amp; gom ảnh RAW theo tên file hoặc ảnh chọn</div>
+        </div>
+      </div>
+      <div class="row" style="gap: 8px;">
+        <button type="button" id="btnUpdate" onclick="openUpdateModal()" style="font-size: 12.5px; color: #d1d5db;">Cập nhật (<span id="appVersionBadge">v1.0.0</span>)</button>
+        <button type="button" onclick="quitApp()" style="font-size: 12.5px; color: var(--muted);">Thoát App</button>
+      </div>
+    </header>
+
+    <!-- STEP 1: RAW FOLDER -->
+    <div class="card">
+      <div class="card-title">
+        <span><span class="step-badge">1</span>Thư mục chứa ảnh RAW gốc</span>
+      </div>
+      <div class="row">
+        <input type="text" id="rawDir" placeholder="/Users/.../Anh_RAW_Goc" />
+        <button type="button" onclick="pickFolder('rawDir', 'Chọn thư mục chứa ảnh RAW gốc', true)">Chọn thư mục…</button>
+        <button type="button" onclick="scanRaw()">Quét</button>
+      </div>
+      <div id="rawScanInfo" class="scan-info">Hỗ trợ CR2, CR3, NEF, ARW, RAF, DNG, ORF, RW2, PEF, SRW…</div>
+    </div>
+
+    <!-- STEP 2: CLIENT INPUT -->
+    <div class="card">
+      <div class="card-title">
+        <span><span class="step-badge">2</span>Danh sách hoặc ảnh khách đã chọn</span>
+      </div>
+      <div class="tabs" id="modeTabs">
+        <button type="button" class="tab active" data-mode="text" onclick="switchMode('text')">Dán tên file / tin nhắn</button>
+        <button type="button" class="tab" data-mode="folder" onclick="switchMode('folder')">Thư mục ảnh khách gửi</button>
+        <button type="button" class="tab" data-mode="upload" onclick="switchMode('upload')">Kéo thả ảnh chọn</button>
+      </div>
+
+      <div id="mode-text">
+        <textarea id="clientText" placeholder="Dán tin nhắn Zalo/Messenger, danh sách tên file hoặc số thứ tự ảnh khách gửi vào đây…&#10;Ví dụ:&#10;Em chọn các tấm: IMG_0123.JPG, IMG_0125 (1).jpg&#10;DSC0456&#10;0789, 0790"></textarea>
+        <div class="scan-info">Tự động nhận diện tên file (.jpg, .png…) và mã số ảnh (kể cả khi lẫn chữ trong tin nhắn).</div>
+      </div>
+
+      <div id="mode-folder" class="hidden">
+        <div class="row">
+          <input type="text" id="selectedDir" placeholder="/Users/.../Khach_Chon_JPG" />
+          <button type="button" onclick="pickFolder('selectedDir', 'Chọn thư mục ảnh khách gửi')">Chọn thư mục…</button>
+        </div>
+        <div class="scan-info">Quét toàn bộ ảnh (JPG, PNG, HEIC…) trong thư mục khách gửi để đối chiếu tên file với ảnh RAW.</div>
+      </div>
+
+      <div id="mode-upload" class="hidden">
+        <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+          <p><strong>Kéo thả các file ảnh khách chọn vào đây</strong></p>
+          <p>hoặc bấm để chọn nhiều file (hỗ trợ tìm ảnh giống khi mất tên file gốc)</p>
+          <input type="file" id="fileInput" multiple accept="image/*,.cr2,.cr3,.nef,.arw,.raf,.dng,.orf,.rw2" class="hidden" />
+        </div>
+        <div id="uploadInfo" class="scan-info">Chưa chọn file nào.</div>
+      </div>
+
+      <div id="visualOptionBox" class="visual-box hidden">
+        <label class="check">
+          <input type="checkbox" id="optVisual" checked />
+          <span><strong>Tìm ảnh giống bằng hình ảnh</strong> (dùng khi khách gửi qua Messenger/Zalo làm mất tên file gốc)</span>
+        </label>
+        <div class="row" style="gap: 8px;">
+          <span style="font-size: 12.5px; color: var(--muted);">Độ giống tối thiểu:</span>
+          <select id="optSimilarity" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
+            <option value="85">85% (Chặt)</option>
+            <option value="75" selected>75% (Tiêu chuẩn)</option>
+            <option value="65">65% (Nới lỏng)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3: DESTINATION & OPTIONS -->
+    <div class="card">
+      <div class="card-title">
+        <span><span class="step-badge">3</span>Thư mục lưu ảnh RAW đã lọc &amp; Tùy chọn</span>
+      </div>
+      <div class="row">
+        <input type="text" id="destDir" placeholder="Mặc định: <Thư mục RAW>/RAW_Da_Chon" />
+        <button type="button" onclick="pickFolder('destDir', 'Chọn thư mục lưu ảnh RAW đã lọc')">Chọn thư mục…</button>
+        <button type="button" onclick="openDestFolder()">Mở thư mục</button>
+      </div>
+
+      <div class="options-grid" style="margin-top: 14px;">
+        <label class="check"><input type="checkbox" id="optRecursive" checked /> Quét cả thư mục con</label>
+        <label class="check"><input type="checkbox" id="optSuffix" checked /> Khớp theo số đuôi (VD: 1234 → DSC01234)</label>
+        <label class="check"><input type="checkbox" id="optXmp" checked /> Kèm file chỉnh sửa .XMP</label>
+        <label class="check"><input type="checkbox" id="optJpg" /> Kèm file .JPG cùng tên (nếu có)</label>
+      </div>
+
+      <div class="row" style="margin-top: 12px; max-width: 380px;">
+        <span style="font-size: 13px; color: var(--muted); white-space: nowrap;">Nếu file đã tồn tại:</span>
+        <select id="optConflict">
+          <option value="skip">Bỏ qua (Skip)</option>
+          <option value="rename">Đổi tên thêm số (_1, _2)</option>
+          <option value="overwrite">Ghi đè (Overwrite)</option>
+        </select>
+      </div>
+
+      <div class="actions-bar">
+        <button type="button" id="btnPreview" onclick="runPicker('preview')">Xem trước (Kiểm tra khớp)</button>
+        <button type="button" id="btnCopy" class="primary" onclick="runPicker('copy')">Copy ảnh RAW đã chọn</button>
+        <button type="button" id="btnMove" class="danger" onclick="confirmMove()">Di chuyển (Move) ảnh RAW</button>
+      </div>
+      <div id="loadingBanner" class="scan-info hidden" style="margin-top: 10px; color: #93c5fd;">
+        ⏳ Đang xử lý và đối chiếu ảnh RAW, vui lòng chờ…
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="resultsCard" class="card hidden">
+      <div class="card-title">
+        <span>Kết quả đối chiếu</span>
+        <div class="row">
+          <button type="button" onclick="copyUnmatched()">Copy danh sách thiếu</button>
+          <button type="button" onclick="exportCsv()">Xuất báo cáo CSV</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="val" id="statRaw">0</div><div class="lbl">Tổng ảnh RAW quét</div></div>
+        <div class="stat"><div class="val" id="statQueries">0</div><div class="lbl">Số ảnh khách chọn</div></div>
+        <div class="stat green"><div class="val" id="statMatched">0</div><div class="lbl">Khớp thành công</div></div>
+        <div class="stat red"><div class="val" id="statUnmatched">0</div><div class="lbl">Không tìm thấy</div></div>
+        <div class="stat amber"><div class="val" id="statCopied">0</div><div class="lbl" id="statCopiedLbl">File đã xử lý</div></div>
+      </div>
+
+      <div class="tabs" id="filterTabs">
+        <button type="button" class="tab active" onclick="filterTable('all', this)">Tất cả</button>
+        <button type="button" class="tab" onclick="filterTable('matched', this)">Khớp</button>
+        <button type="button" class="tab" onclick="filterTable('unmatched', this)">Không tìm thấy</button>
+        <button type="button" class="tab" onclick="filterTable('ambiguous', this)">Trùng mã số</button>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 44px;">#</th>
+              <th>Khách gửi</th>
+              <th style="width: 130px;">Trạng thái</th>
+              <th>File RAW khớp</th>
+              <th>Ghi chú / Sidecar</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- UPDATE MODAL -->
+  <div id="updateModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeUpdateModal()">
+    <div class="modal-box">
+      <div class="card-title" style="margin-bottom: 10px;">
+        <span>Cập nhật từ xa (Hot Update)</span>
+        <button type="button" onclick="closeUpdateModal()" style="padding: 4px 10px; font-size: 12px;">Đóng</button>
+      </div>
+      <div class="scan-info" style="margin-bottom: 12px;">
+        Phiên bản hiện tại: <strong id="modalCurrentVer">v1.0.0</strong>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px;">Link file <span class="mono">manifest.json</span> (GitHub / Server):</label>
+        <input type="text" id="updateUrlInput" placeholder="https://raw.githubusercontent.com/.../manifest.json" />
+      </div>
+      <div id="updateStatusBox" class="scan-info" style="margin-bottom: 14px;">Nhập link manifest.json và bấm Kiểm tra.</div>
+      <div class="row" style="flex-wrap: wrap;">
+        <button type="button" id="btnCheckUpdate" onclick="checkUpdate(false)">Kiểm tra bản mới</button>
+        <button type="button" id="btnApplyUpdate" class="primary hidden" onclick="applyUpdate()">Tải &amp; Cập nhật ngay</button>
+        <button type="button" id="btnResetUpdate" class="danger hidden" onclick="resetUpdate()">Khôi phục bản gốc</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMode = "text";
+    let uploadedNames = [];
+    let uploadedImages = [];
+    let uploadedThumbMap = {};
+    let lastResult = null;
+    let currentFilter = "all";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll("#modeTabs .tab").forEach(t => {
+        t.classList.toggle("active", t.dataset.mode === mode);
+      });
+      ["text", "folder", "upload"].forEach(m => {
+        document.getElementById("mode-" + m).classList.toggle("hidden", m !== mode);
+      });
+      document.getElementById("visualOptionBox").classList.toggle("hidden", mode === "text");
+    }
+
+    async function pickFolder(inputId, prompt, autoScan = false) {
+      try {
+        const res = await fetch("/api/pick-folder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+        if (data.error) { showToast(data.error); return; }
+        if (!data.cancelled && data.path) {
+          document.getElementById(inputId).value = data.path;
+          if (autoScan) scanRaw();
+        }
+      } catch (e) {
+        showToast("Lỗi kết nối server: " + e.message);
+      }
+    }
+
+    async function scanRaw() {
+      const rawDir = document.getElementById("rawDir").value.trim();
+      const recursive = document.getElementById("optRecursive").checked;
+      const infoEl = document.getElementById("rawScanInfo");
+      if (!rawDir) {
+        infoEl.className = "scan-info err";
+        infoEl.textContent = "Vui lòng nhập hoặc chọn thư mục RAW.";
+        return;
+      }
+      infoEl.className = "scan-info";
+      infoEl.textContent = "Đang quét thư mục RAW…";
+      try {
+        const res = await fetch("/api/scan-raw", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ raw_dir: rawDir, recursive })
+        });
+        const data = await res.json();
+        if (data.error) {
+          infoEl.className = "scan-info err";
+          infoEl.textContent = data.error;
+          return;
+        }
+        const exts = Object.entries(data.extensions).map(([k, v]) => `${k}: ${v}`).join(", ");
+        infoEl.className = data.total > 0 ? "scan-info ok" : "scan-info err";
+        infoEl.textContent = data.total > 0
+          ? `Tìm thấy ${data.total} ảnh RAW (${exts})`
+          : "Không tìm thấy file RAW nào trong thư mục này.";
+        const destInput = document.getElementById("destDir");
+        if (!destInput.value.trim() && data.suggested_dest) {
+          destInput.value = data.suggested_dest;
+        }
+      } catch (e) {
+        infoEl.className = "scan-info err";
+        infoEl.textContent = "Lỗi quét thư mục: " + e.message;
+      }
+    }
+
+    // Drag & drop / file picker for mode-upload
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+
+    function resizeImageToDataUrl(file, maxDim = 160) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.85), isRawBytes: false });
+          };
+          // Fallback for formats browser <img> cannot decode directly (e.g. HEIC in Chrome)
+          img.onerror = () => resolve({ dataUrl: typeof reader.result === "string" ? reader.result : "", isRawBytes: true });
+          img.src = reader.result;
+        };
+        reader.onerror = () => resolve({ dataUrl: "", isRawBytes: false });
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.size > 0);
+      uploadedNames = files.map(f => f.name);
+      uploadedImages = [];
+      uploadedThumbMap = {};
+      const infoEl = document.getElementById("uploadInfo");
+      if (!files.length) {
+        infoEl.textContent = "Chưa chọn file hợp lệ nào (nếu là thư mục, vui lòng dùng tab 'Thư mục ảnh khách gửi').";
+        return;
+      }
+      infoEl.textContent = `Đang chuẩn bị ${files.length} ảnh…`;
+      for (const f of files) {
+        const { dataUrl, isRawBytes } = await resizeImageToDataUrl(f, 160);
+        uploadedImages.push({ name: f.name, dataUrl });
+        if (dataUrl && !isRawBytes) uploadedThumbMap[f.name] = dataUrl;
+      }
+      infoEl.textContent = `Đã nhận ${uploadedNames.length} ảnh: ${uploadedNames.slice(0, 5).join(", ")}${uploadedNames.length > 5 ? "…" : ""}`;
+    }
+
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+
+    function confirmMove() {
+      if (confirm("Di chuyển (Move) sẽ chuyển file RAW gốc sang thư mục mới. Bạn chắc chắn muốn Move thay vì Copy?")) {
+        runPicker("move");
+      }
+    }
+
+    async function runPicker(action) {
+      const rawDir = document.getElementById("rawDir").value.trim();
+      const destDir = document.getElementById("destDir").value.trim();
+      const matchByVisual = currentMode !== "text" && document.getElementById("optVisual").checked;
+      const payload = {
+        mode: currentMode,
+        action,
+        raw_dir: rawDir,
+        dest_dir: destDir,
+        client_text: document.getElementById("clientText").value,
+        selected_dir: document.getElementById("selectedDir").value.trim(),
+        uploaded_names: uploadedNames,
+        uploaded_images: uploadedImages,
+        match_by_visual: matchByVisual,
+        min_similarity: Number(document.getElementById("optSimilarity").value || 75),
+        recursive: document.getElementById("optRecursive").checked,
+        allow_suffix_match: document.getElementById("optSuffix").checked,
+        include_xmp: document.getElementById("optXmp").checked,
+        include_jpg_pair: document.getElementById("optJpg").checked,
+        conflict: document.getElementById("optConflict").value,
+      };
+      if (matchByVisual) {
+        showToast("Đang giải mã & đối chiếu hình ảnh RAW (lần đầu có thể mất vài giây)…");
+      }
+
+      ["btnPreview", "btnCopy", "btnMove"].forEach(id => document.getElementById(id).disabled = true);
+      const loadingEl = document.getElementById("loadingBanner");
+      loadingEl.classList.remove("hidden");
+      loadingEl.textContent = matchByVisual
+        ? "⏳ Đang giải mã & đối chiếu hình ảnh RAW (lần đầu có thể mất 10–30 giây tuỳ số lượng ảnh)…"
+        : "⏳ Đang đối chiếu danh sách ảnh RAW…";
+      try {
+        const res = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.error) {
+          showToast(data.error);
+          return;
+        }
+        if (matchByVisual && !data.visual_mode) {
+          alert("Server đang chạy phiên bản cũ nên chưa hỗ trợ tìm ảnh giống. Vui lòng tắt cửa sổ Terminal cũ và chạy lại Mo_App_Loc_RAW.command!");
+          return;
+        }
+        if (data.errors && data.errors.length) {
+          showToast(data.errors[0]);
+        }
+        lastResult = data;
+        if (data.dest_dir && !destDir) {
+          document.getElementById("destDir").value = data.dest_dir;
+        }
+        renderResults(data);
+        if (action === "preview") {
+          showToast(`Kiểm tra xong: khớp ${data.matched_count}/${data.total_queries} ảnh.`);
+        } else {
+          showToast(`Hoàn tất! Đã ${action === "copy" ? "copy" : "di chuyển"} ${data.copied_files_count} file.`);
+        }
+      } catch (e) {
+        showToast("Lỗi xử lý: " + e.message);
+      } finally {
+        loadingEl.classList.add("hidden");
+        ["btnPreview", "btnCopy", "btnMove"].forEach(id => document.getElementById(id).disabled = false);
+      }
+    }
+
+    function renderResults(data) {
+      document.getElementById("resultsCard").classList.remove("hidden");
+      document.getElementById("statRaw").textContent = data.total_raw_scanned;
+      document.getElementById("statQueries").textContent = data.total_queries;
+      document.getElementById("statMatched").textContent = data.matched_count;
+      document.getElementById("statUnmatched").textContent = data.unmatched_count;
+      document.getElementById("statCopied").textContent = data.copied_files_count;
+      document.getElementById("statCopiedLbl").textContent =
+        data.action === "preview" ? "Chế độ xem trước" :
+        data.action === "copy" ? "File đã copy" : "File đã di chuyển";
+      renderTable();
+    }
+
+    function filterTable(status, btn) {
+      currentFilter = status;
+      document.querySelectorAll("#filterTabs .tab").forEach(t => t.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderTable();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function renderTable() {
+      if (!lastResult) return;
+      const tbody = document.getElementById("resultsBody");
+      const items = lastResult.items.filter(it => currentFilter === "all" || it.status === currentFilter);
+      const statusLabel = {
+        matched: "Khớp",
+        unmatched: "Không thấy",
+        ambiguous: "Trùng mã"
+      };
+      tbody.innerHTML = items.map((it, idx) => {
+        const matchedList = it.matched_files || [];
+        const files = matchedList.map(p => p.split(/[\\/]/).pop()).join(", ") || "—";
+        const sidecars = (it.sidecar_files || []).map(p => p.split(/[\\/]/).pop()).join(", ");
+        const noteParts = [];
+        if (it.match_type && it.match_type !== "visual") noteParts.push(it.match_type);
+        if (sidecars) noteParts.push("Kèm: " + sidecars);
+        if (it.note) noteParts.push(it.note);
+        if (it.candidates && it.candidates.length > 1) {
+          const alts = it.candidates.slice(1).map(c => `${c.name} (${c.similarity}%)`).join(", ");
+          noteParts.push("Gần giống: " + alts);
+        }
+
+        let clientThumbHtml = "";
+        if (it.query_path) {
+          clientThumbHtml = `<img class="thumb" src="/api/thumb?path=${encodeURIComponent(it.query_path)}" loading="lazy" alt="" />`;
+        } else if (uploadedThumbMap[it.query]) {
+          clientThumbHtml = `<img class="thumb" src="${uploadedThumbMap[it.query]}" alt="" />`;
+        }
+
+        let rawThumbHtml = "";
+        if (matchedList.length > 0 && lastResult.visual_mode) {
+          rawThumbHtml = `<img class="thumb" src="/api/thumb?path=${encodeURIComponent(matchedList[0])}" loading="lazy" alt="" />`;
+        }
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>
+              <div class="thumb-cell">
+                ${clientThumbHtml}
+                <span class="mono">${escapeHtml(it.query)}</span>
+              </div>
+            </td>
+            <td><span class="badge ${it.status}">${statusLabel[it.status] || it.status}</span></td>
+            <td>
+              <div class="thumb-cell">
+                ${rawThumbHtml}
+                <span class="mono">${escapeHtml(files)}</span>
+              </div>
+            </td>
+            <td style="color: var(--muted); font-size: 12px;">${escapeHtml(noteParts.join(" • "))}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function copyUnmatched() {
+      if (!lastResult || !lastResult.unmatched_queries.length) {
+        showToast("Không có file nào bị thiếu.");
+        return;
+      }
+      navigator.clipboard.writeText(lastResult.unmatched_queries.join("\n"));
+      showToast(`Đã copy ${lastResult.unmatched_queries.length} tên file thiếu.`);
+    }
+
+    function exportCsv() {
+      if (!lastResult) return;
+      const rows = [["STT", "Khach_Gui", "Trang_Thai", "File_RAW", "Ghi_Chu"]];
+      lastResult.items.forEach((it, i) => {
+        rows.push([
+          i + 1,
+          it.query,
+          it.status,
+          (it.matched_files || []).join(" | "),
+          it.note || it.match_type || ""
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bao_cao_loc_raw.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function openDestFolder() {
+      const destDir = document.getElementById("destDir").value.trim();
+      if (!destDir) { showToast("Chưa có đường dẫn thư mục đích."); return; }
+      const res = await fetch("/api/open-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: destDir })
+      });
+      const data = await res.json();
+      if (data.error) showToast(data.error);
+    }
+
+    async function quitApp() {
+      try {
+        await fetch("/api/quit", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      } catch (e) {}
+      document.body.innerHTML = "<div style='display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#eef1f6;background:#0f1115;'><div style='text-align:center'><h2>Đã tắt Lọc Ảnh AI by Sanstudiodalat</h2><p style='color:#9aa4b2'>Bạn có thể đóng cửa sổ này.</p></div></div>";
+    }
+
+    // --- Hot Update UI ---
+    async function loadVersionInfo() {
+      try {
+        const res = await fetch("/api/version");
+        const data = await res.json();
+        document.getElementById("appVersionBadge").textContent = "v" + data.version;
+        document.getElementById("modalCurrentVer").textContent = "v" + data.version + (data.is_hot_updated ? " (Đã cập nhật nóng)" : " (Bản gốc)");
+        if (data.update_url) {
+          document.getElementById("updateUrlInput").value = data.update_url;
+          checkUpdate(true);
+        }
+        document.getElementById("btnResetUpdate").classList.toggle("hidden", !data.is_hot_updated);
+      } catch (e) {}
+    }
+
+    function openUpdateModal() {
+      document.getElementById("updateModal").classList.remove("hidden");
+    }
+
+    function closeUpdateModal() {
+      document.getElementById("updateModal").classList.add("hidden");
+    }
+
+    async function checkUpdate(silent = false) {
+      const url = document.getElementById("updateUrlInput").value.trim();
+      const box = document.getElementById("updateStatusBox");
+      const btnApply = document.getElementById("btnApplyUpdate");
+      if (!url) {
+        if (!silent) { box.className = "scan-info err"; box.textContent = "Vui lòng nhập link manifest.json."; }
+        return;
+      }
+      if (!silent) { box.className = "scan-info"; box.textContent = "Đang kiểm tra phiên bản mới…"; }
+      try {
+        const res = await fetch("/api/check-update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ update_url: url })
+        });
+        const data = await res.json();
+        if (data.error) {
+          if (!silent) { box.className = "scan-info err"; box.textContent = data.error; }
+          return;
+        }
+        if (data.has_update) {
+          btnApply.classList.remove("hidden");
+          box.className = "scan-info ok";
+          box.textContent = `Đã có bản mới v${data.latest_version}${data.notes ? " — " + data.notes : ""}`;
+          document.getElementById("btnUpdate").style.borderColor = "#34d399";
+          if (silent) showToast(`Có bản cập nhật mới v${data.latest_version}! Bấm "Cập nhật" để nâng cấp.`);
+        } else {
+          btnApply.classList.add("hidden");
+          if (!silent) { box.className = "scan-info ok"; box.textContent = `Bạn đang dùng phiên bản mới nhất (v${data.current_version}).`; }
+        }
+      } catch (e) {
+        if (!silent) { box.className = "scan-info err"; box.textContent = "Lỗi kiểm tra cập nhật: " + e.message; }
+      }
+    }
+
+    async function applyUpdate() {
+      const url = document.getElementById("updateUrlInput").value.trim();
+      const box = document.getElementById("updateStatusBox");
+      box.className = "scan-info";
+      box.textContent = "Đang tải bản cập nhật…";
+      try {
+        const res = await fetch("/api/apply-update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ update_url: url })
+        });
+        const data = await res.json();
+        if (data.error) { box.className = "scan-info err"; box.textContent = data.error; return; }
+        box.className = "scan-info ok";
+        box.textContent = `Cập nhật thành công lên v${data.version}! Đang khởi động lại ứng dụng…`;
+        await fetch("/api/restart", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        setTimeout(() => location.reload(), 1200);
+      } catch (e) {
+        box.className = "scan-info err";
+        box.textContent = "Lỗi cập nhật: " + e.message;
+      }
+    }
+
+    async function resetUpdate() {
+      if (!confirm("Khôi phục về phiên bản gốc đóng gói ban đầu?")) return;
+      await fetch("/api/reset-update", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      await fetch("/api/restart", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      setTimeout(() => location.reload(), 1200);
+    }
+
+    loadVersionInfo();
+  </script>
+</body>
+</html>

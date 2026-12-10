@@ -1,0 +1,51 @@
+"""Build standalone desktop app (.app on macOS, .exe on Windows) using PyInstaller."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import subprocess
+import sys
+
+from make_icon import generate_logo_png, generate_macos_icns, generate_windows_ico
+
+
+def main() -> int:
+    root = Path(__file__).resolve().parent
+    sep = ";" if sys.platform.startswith("win") else ":"
+    static_arg = f"{root / 'static'}{sep}static"
+
+    logo_png = generate_logo_png(root / "static" / "logo.png")
+    app_name = "Lọc Ảnh AI by Sanstudiodalat"
+
+    cmd = [
+        sys.executable,
+        "-m",
+        "PyInstaller",
+        "--noconfirm",
+        "--clean",
+        "--name",
+        app_name,
+        "--add-data",
+        static_arg,
+        str(root / "server.py"),
+    ]
+    if sys.platform == "darwin":
+        icns = generate_macos_icns(logo_png, root / "build" / "app.icns")
+        if icns:
+            cmd.extend(["--icon", str(icns)])
+        cmd.extend(["--osx-bundle-identifier", "com.sanstudiodalat.locanhai", "--windowed"])
+    elif sys.platform.startswith("win"):
+        ico = generate_windows_ico(logo_png, root / "build" / "app.ico")
+        cmd.extend(["--onefile", "--windowed", "--icon", str(ico)])
+
+    print("Running:", " ".join(cmd))
+    res = subprocess.run(cmd, cwd=str(root), check=False)
+    if res.returncode == 0:
+        print(f"\nBuild thành công! Kiểm tra thư mục dist/{app_name}")
+    else:
+        print("\nBuild thất bại. Hãy chắc chắn đã cài PyInstaller: pip install pyinstaller", file=sys.stderr)
+    return res.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
