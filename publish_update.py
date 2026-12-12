@@ -10,6 +10,7 @@ import sys
 FILES_TO_PUBLISH = [
     "matcher.py",
     "visual_matcher.py",
+    "ocr_reader.py",
     "static/index.html",
     "static/logo.png",
 ]

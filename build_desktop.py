@@ -35,6 +35,13 @@ def main() -> int:
         icns = generate_macos_icns(logo_png, root / "build" / "app.icns")
         if icns:
             cmd.extend(["--icon", str(icns)])
+        ocr_bin = root / "bin" / "ocr_helper"
+        ocr_src = root / "ocr_helper.swift"
+        if not ocr_bin.is_file() and ocr_src.is_file():
+            ocr_bin.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["swiftc", "-O", str(ocr_src), "-o", str(ocr_bin)], check=False)
+        if ocr_bin.is_file():
+            cmd.extend(["--add-binary", f"{ocr_bin}:bin"])
         cmd.extend(["--osx-bundle-identifier", "com.sanstudiodalat.locanhai", "--windowed"])
     elif sys.platform.startswith("win"):
         ico = generate_windows_ico(logo_png, root / "build" / "app.ico")

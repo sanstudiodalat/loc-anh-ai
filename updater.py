@@ -22,6 +22,7 @@ LOCAL_MANIFEST_FILE = UPDATES_DIR / "manifest.json"
 ALLOWED_UPDATE_FILES = {
     "matcher.py",
     "visual_matcher.py",
+    "ocr_reader.py",
     "static/index.html",
     "static/logo.png",
 }

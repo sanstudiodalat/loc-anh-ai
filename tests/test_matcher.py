@@ -378,6 +378,24 @@ class TestMatcher(unittest.TestCase):
         life_info = license_mgr.verify_key(life_key, today=date.today() + timedelta(days=3650))
         self.assertEqual(life_info["expires_at"], "LIFETIME")
 
+    def test_ocr_matching_including_o_zero_confusion(self) -> None:
+        from matcher import RawFileEntry, find_raw_matches_from_ocr_lines, ocr_normalize_stem
+
+        entries = [
+            RawFileEntry(Path("SAN04720.ARW"), "san04720", "san04720", "04720", 4720),
+            RawFileEntry(Path("SAN04783.ARW"), "san04783", "san04783", "04783", 4783),
+        ]
+        by_exact = {e.stem_lower: [e] for e in entries}
+        by_clean = {e.clean_stem_lower: [e] for e in entries}
+        by_ocr = {ocr_normalize_stem(e.clean_stem_lower): [e] for e in entries}
+
+        # Simulate OCR reading '0' as 'O' ("SANO4720") alongside EXIF numbers ("2026", "3072", "ISO125")
+        lines = ["lúc 10:40 ngày 3 tháng 12, 2026", "SANO4720", "SONY ILCE-7M4", "3072 x 4608", "ISO125"]
+        hits, tok = find_raw_matches_from_ocr_lines(lines, by_exact, by_clean, by_ocr)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].path.name, "SAN04720.ARW")
+        self.assertEqual(tok, "SANO4720")
+
 
 if __name__ == "__main__":
     unittest.main()

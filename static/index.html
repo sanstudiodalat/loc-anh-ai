@@ -498,10 +498,16 @@
       </div>
 
       <div id="visualOptionBox" class="visual-box hidden">
-        <label class="check">
-          <input type="checkbox" id="optVisual" checked />
-          <span><strong>Tìm ảnh giống bằng hình ảnh</strong> (dùng khi khách gửi qua Messenger/Zalo làm mất tên file gốc)</span>
-        </label>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <label class="check">
+            <input type="checkbox" id="optOcr" checked />
+            <span><strong>Đọc tên file từ ảnh chụp màn hình (OCR)</strong> (tự nhận diện mã ảnh như <span class="mono">SAN04783</span>)</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="optVisual" checked />
+            <span><strong>Tìm ảnh giống bằng hình ảnh</strong> (dùng khi khách gửi ảnh Messenger/Zalo không có tên file)</span>
+          </label>
+        </div>
         <div class="row" style="gap: 8px;">
           <span style="font-size: 12.5px; color: var(--muted);">Độ giống tối thiểu:</span>
           <select id="optSimilarity" style="width: auto; padding: 6px 10px; font-size: 12.5px;">
@@ -764,7 +770,7 @@
       }
       infoEl.textContent = `Đang chuẩn bị ${files.length} ảnh…`;
       for (const f of files) {
-        const { dataUrl, isRawBytes } = await resizeImageToDataUrl(f, 160);
+        const { dataUrl, isRawBytes } = await resizeImageToDataUrl(f, 1024);
         uploadedImages.push({ name: f.name, dataUrl });
         if (dataUrl && !isRawBytes) uploadedThumbMap[f.name] = dataUrl;
       }
@@ -789,7 +795,8 @@
     async function runPicker(action) {
       const rawDir = document.getElementById("rawDir").value.trim();
       const destDir = document.getElementById("destDir").value.trim();
-      const matchByVisual = currentMode !== "text" && document.getElementById("optVisual").checked;
+      const useOcr = currentMode !== "text" && document.getElementById("optOcr").checked;
+      const matchByVisual = currentMode !== "text" && (document.getElementById("optVisual").checked || useOcr);
       const payload = {
         mode: currentMode,
         action,
@@ -800,6 +807,7 @@
         uploaded_names: uploadedNames,
         uploaded_images: uploadedImages,
         match_by_visual: matchByVisual,
+        use_ocr: useOcr,
         min_similarity: Number(document.getElementById("optSimilarity").value || 75),
         recursive: document.getElementById("optRecursive").checked,
         allow_suffix_match: document.getElementById("optSuffix").checked,

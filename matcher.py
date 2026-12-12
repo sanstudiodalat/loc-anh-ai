@@ -461,6 +461,43 @@ def collect_image_paths_from_folder(selected_dir: Path, recursive: bool = True) 
     )
 
 
+def ocr_normalize_stem(stem: str) -> str:
+    """Normalize common OCR character confusions (e.g. 'O' -> '0') for stem lookup."""
+    return stem.lower().replace("o", "0")
+
+
+def find_raw_matches_from_ocr_lines(
+    lines: list[str],
+    by_exact_stem: dict[str, list[RawFileEntry]],
+    by_clean_stem: dict[str, list[RawFileEntry]],
+    by_ocr_stem: dict[str, list[RawFileEntry]],
+) -> tuple[list[RawFileEntry], str]:
+    """Extract candidate filename tokens from OCR text lines and match against RAW indexes."""
+    if not lines:
+        return [], ""
+    joined = " ".join(lines)
+    tokens = re.findall(r"[A-Za-z0-9_.\-]+", joined)
+    seen: set[str] = set()
+    for tok in tokens:
+        t = tok.strip("._-")
+        if len(t) < 4 or t.lower() in seen:
+            continue
+        seen.add(t.lower())
+        # Skip pure numbers (e.g. "2026", "3072", "4608" from EXIF) to prevent false positives
+        if t.isdigit():
+            continue
+        stem = Path(t).stem.lower() if "." in t else t.lower()
+        c_stem = clean_stem(t)
+        if stem in by_exact_stem:
+            return by_exact_stem[stem], t
+        if c_stem in by_clean_stem:
+            return by_clean_stem[c_stem], t
+        o_stem = ocr_normalize_stem(c_stem)
+        if len(o_stem) >= 4 and o_stem in by_ocr_stem:
+            return by_ocr_stem[o_stem], t
+    return [], ""
+
+
 def match_visual_and_process(
     raw_dir: Path,
     dest_dir: Path | None,
@@ -468,13 +505,14 @@ def match_visual_and_process(
     *,
     recursive: bool = True,
     min_similarity: float = 75.0,
+    use_ocr: bool = True,
     action: str = "preview",
     include_xmp: bool = True,
     include_jpg_pair: bool = False,
     conflict: str = "skip",
     raw_extensions: set[str] | None = None,
 ) -> PickResult:
-    """Match client photos against RAW files by visual similarity.
+    """Match client photos against RAW files by OCR filename (if screenshot) or visual similarity.
 
     client_items: list of (label, optional_file_path, optional_pil_image).
     """
@@ -489,23 +527,53 @@ def match_visual_and_process(
     entries, sidecar_map = scan_raw_folder(raw_dir, recursive=recursive, extensions=raw_extensions, exclude_dir=dest_dir)
     _validate_dest_dir(raw_dir, dest_dir, action, conflict)
 
-    raw_paths = [e.path for e in entries]
-    sig_index = build_raw_visual_index(raw_paths)
+    by_exact_stem: dict[str, list[RawFileEntry]] = {}
+    by_clean_stem: dict[str, list[RawFileEntry]] = {}
+    by_ocr_stem: dict[str, list[RawFileEntry]] = {}
+    for e in entries:
+        by_exact_stem.setdefault(e.stem_lower, []).append(e)
+        by_clean_stem.setdefault(e.clean_stem_lower, []).append(e)
+        by_ocr_stem.setdefault(ocr_normalize_stem(e.clean_stem_lower), []).append(e)
 
-    indexed_paths = [p for p in raw_paths if p in sig_index]
+    # Phase 1: Fast OCR pass on screenshots before decoding any RAW thumbnails
+    ocr_lines_by_idx: dict[int, list[str]] = {}
+    if use_ocr and client_items:
+        from ocr_reader import extract_text_from_images
+        ocr_lines_by_idx = extract_text_from_images(client_items)
+
+    ocr_matched_by_idx: dict[int, tuple[list[RawFileEntry], str]] = {}
+    need_visual_indices: list[int] = []
+    for idx in range(len(client_items)):
+        hits, tok = find_raw_matches_from_ocr_lines(
+            ocr_lines_by_idx.get(idx, []),
+            by_exact_stem,
+            by_clean_stem,
+            by_ocr_stem,
+        )
+        if hits:
+            ocr_matched_by_idx[idx] = (hits, tok)
+        else:
+            need_visual_indices.append(idx)
+
+    # Phase 2: Build visual index ONLY if there are items not matched by OCR
+    raw_paths = [e.path for e in entries]
+    indexed_paths: list[Path] = []
+    raw_dhash_matrix = np.empty((0, 0), dtype=np.uint8)
+    raw_gray_matrix = np.empty((0, 0), dtype=np.float32)
+    raw_rgb_matrix = np.empty((0, 0), dtype=np.float32)
+    raw_fine_matrix = np.empty((0, 0), dtype=np.float32)
     errors: list[str] = []
-    if entries and not indexed_paths:
-        errors.append("Không thể giải mã ảnh preview từ các file RAW trong thư mục này.")
-    if indexed_paths:
-        raw_dhash_matrix = np.asarray([sig_index[p].dhash_bits for p in indexed_paths], dtype=np.uint8)
-        raw_gray_matrix = np.asarray([sig_index[p].gray_vec for p in indexed_paths], dtype=np.float32)
-        raw_rgb_matrix = np.asarray([sig_index[p].rgb_vec for p in indexed_paths], dtype=np.float32)
-        raw_fine_matrix = np.asarray([sig_index[p].fine_gray for p in indexed_paths], dtype=np.float32)
-    else:
-        raw_dhash_matrix = np.empty((0, 0), dtype=np.uint8)
-        raw_gray_matrix = np.empty((0, 0), dtype=np.float32)
-        raw_rgb_matrix = np.empty((0, 0), dtype=np.float32)
-        raw_fine_matrix = np.empty((0, 0), dtype=np.float32)
+
+    if need_visual_indices and raw_paths:
+        sig_index = build_raw_visual_index(raw_paths)
+        indexed_paths = [p for p in raw_paths if p in sig_index]
+        if entries and not indexed_paths:
+            errors.append("Không thể giải mã ảnh preview từ các file RAW trong thư mục này.")
+        if indexed_paths:
+            raw_dhash_matrix = np.asarray([sig_index[p].dhash_bits for p in indexed_paths], dtype=np.uint8)
+            raw_gray_matrix = np.asarray([sig_index[p].gray_vec for p in indexed_paths], dtype=np.float32)
+            raw_rgb_matrix = np.asarray([sig_index[p].rgb_vec for p in indexed_paths], dtype=np.float32)
+            raw_fine_matrix = np.asarray([sig_index[p].fine_gray for p in indexed_paths], dtype=np.float32)
 
     items: list[MatchItem] = []
     unmatched_queries: list[str] = []
@@ -514,7 +582,35 @@ def match_visual_and_process(
     skipped_existing_count = 0
     processed_paths: set[Path] = set()
 
-    for label, c_path, c_img in client_items:
+    for idx, (label, c_path, c_img) in enumerate(client_items):
+        if idx in ocr_matched_by_idx:
+            hits, tok = ocr_matched_by_idx[idx]
+            matched_count += 1
+            item = MatchItem(
+                query=label,
+                query_path=str(c_path) if c_path else "",
+                status="matched",
+                matched_files=[str(h.path) for h in hits],
+                match_type="ocr",
+                note=f"Đọc tên từ ảnh (OCR): {tok}",
+            )
+            c_delta, s_delta = _transfer_matched_files(
+                [h.path for h in hits],
+                sidecar_map,
+                item,
+                action=action,
+                dest_dir=dest_dir,
+                include_xmp=include_xmp,
+                include_jpg_pair=include_jpg_pair,
+                conflict=conflict,
+                processed_paths=processed_paths,
+                errors=errors,
+            )
+            copied_files_count += c_delta
+            skipped_existing_count += s_delta
+            items.append(item)
+            continue
+
         q_sig = None
         if c_img is not None:
             q_sig = compute_signature_from_image(c_img)

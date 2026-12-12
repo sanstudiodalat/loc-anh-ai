@@ -1,16 +1,19 @@
 {
-  "version": "1.0.0",
-  "notes": "Phiên bản đầu tiên - Lọc Ảnh AI by Sanstudiodalat",
-  "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
+  "version": "1.0.2",
+  "notes": "Thêm OCR tự đọc tên file từ ảnh chụp màn hình khách gửi",
+  "base_url": "https://raw.githubusercontent.com/sanstudiodalat/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
-      "sha256": "5f6dc66ddbf371ba5efa63fbfc10889ab0668542dc53bb72d905a6e6227f45d3"
+      "sha256": "431c77802a5efd4d5df5e2ad3bd5fa2b052c7f980abe3460cb0548429aeaa50f"
     },
     "visual_matcher.py": {
       "sha256": "65977b47ef39a71b81a769c2f1bdab579035abf49e6077d40260b5f02c9ceb6d"
     },
+    "ocr_reader.py": {
+      "sha256": "ec9c5deaf230d0e2415825ba12d636f56e5094b25cbeedb559b2dc0951a88005"
+    },
     "static/index.html": {
-      "sha256": "2b51f10b64cabf01d1ae003152e999508982b0c50ebbd908fb6acee8cbdf78f9"
+      "sha256": "e10be47a9954d55792583ed4c1d51708b1cd438c23a30bd0dd9c2671328cfc75"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"
