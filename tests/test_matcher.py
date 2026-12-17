@@ -379,22 +379,57 @@ class TestMatcher(unittest.TestCase):
         self.assertEqual(life_info["expires_at"], "LIFETIME")
 
     def test_ocr_matching_including_o_zero_confusion(self) -> None:
-        from matcher import RawFileEntry, find_raw_matches_from_ocr_lines, ocr_normalize_stem
+        from matcher import RawFileEntry, find_raw_matches_from_ocr_lines, ocr_normalize_aggressive, ocr_normalize_stem
 
         entries = [
             RawFileEntry(Path("SAN04720.ARW"), "san04720", "san04720", "04720", 4720),
             RawFileEntry(Path("SAN04783.ARW"), "san04783", "san04783", "04783", 4783),
+            RawFileEntry(Path("SAN04798.ARW"), "san04798", "san04798", "04798", 4798),
         ]
         by_exact = {e.stem_lower: [e] for e in entries}
         by_clean = {e.clean_stem_lower: [e] for e in entries}
         by_ocr = {ocr_normalize_stem(e.clean_stem_lower): [e] for e in entries}
+        by_agg = {ocr_normalize_aggressive(e.clean_stem_lower): [e] for e in entries}
 
-        # Simulate OCR reading '0' as 'O' ("SANO4720") alongside EXIF numbers ("2026", "3072", "ISO125")
-        lines = ["lúc 10:40 ngày 3 tháng 12, 2026", "SANO4720", "SONY ILCE-7M4", "3072 x 4608", "ISO125"]
-        hits, tok = find_raw_matches_from_ocr_lines(lines, by_exact, by_clean, by_ocr)
-        self.assertEqual(len(hits), 1)
-        self.assertEqual(hits[0].path.name, "SAN04720.ARW")
-        self.assertEqual(tok, "SANO4720")
+        # Simulate multi-file screenshot OCR with 'O'->'0', spaced name ("SAN 04783"), and 'B'->'8' ("SAN0479B")
+        lines = [
+            "lúc 10:40 ngày 3 tháng 12, 2026",
+            "SANO4720",
+            "SAN 04783",
+            "SAN0479B",
+            "SONY ILCE-7M4",
+            "3072 x 4608",
+            "ISO125",
+        ]
+        hits, toks = find_raw_matches_from_ocr_lines(lines, by_exact, by_clean, by_ocr, by_agg)
+        self.assertEqual([h.path.name for h in hits], ["SAN04720.ARW", "SAN04783.ARW", "SAN04798.ARW"])
+        self.assertEqual(len(toks), 3)
+
+    def test_exif_filename_and_allow_visual_false(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_dir = root / "RAW"
+            dest_dir = root / "OUT"
+            raw_dir.mkdir()
+            (raw_dir / "SAN05001.ARW").write_bytes(b"arw5001")
+
+            img = self._make_sample_image("sunset", size=(240, 160))
+            exif = img.getexif()
+            exif[269] = "SAN05001.JPG"  # DocumentName
+            img_path = root / "att.renamed_by_messenger.jpg"
+            img.save(img_path, exif=exif)
+
+            res = match_visual_and_process(
+                raw_dir=raw_dir,
+                dest_dir=dest_dir,
+                client_items=[(img_path.name, img_path, None)],
+                use_ocr=False,
+                allow_visual=False,
+                action="copy",
+            )
+            self.assertEqual(res.matched_count, 1)
+            self.assertEqual(res.items[0].match_type, "exif")
+            self.assertTrue((dest_dir / "SAN05001.ARW").exists())
 
 
 if __name__ == "__main__":

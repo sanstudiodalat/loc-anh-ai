@@ -1,10 +1,10 @@
 {
-  "version": "1.0.2",
-  "notes": "Thêm OCR tự đọc tên file từ ảnh chụp màn hình khách gửi",
+  "version": "1.0.3",
+  "notes": "Nâng cấp dò tên file trong ảnh (OCR đa luồng, EXIF, 1 ảnh nhiều mã, sửa nhầm ký tự)",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
-      "sha256": "431c77802a5efd4d5df5e2ad3bd5fa2b052c7f980abe3460cb0548429aeaa50f"
+      "sha256": "6d4cdf4e64131b583e5457be9502d4a5eba6aefb68340d81a87cf03e3eb2ba8a"
     },
     "visual_matcher.py": {
       "sha256": "65977b47ef39a71b81a769c2f1bdab579035abf49e6077d40260b5f02c9ceb6d"
@@ -13,7 +13,7 @@
       "sha256": "ec9c5deaf230d0e2415825ba12d636f56e5094b25cbeedb559b2dc0951a88005"
     },
     "static/index.html": {
-      "sha256": "e10be47a9954d55792583ed4c1d51708b1cd438c23a30bd0dd9c2671328cfc75"
+      "sha256": "bd4d5b5bf7b2b6de5990642c245ca1d1a0733ccbaa0df764bd41bb8434bc51c9"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"

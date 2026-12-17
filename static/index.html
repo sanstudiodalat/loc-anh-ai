@@ -501,7 +501,7 @@
         <div style="display: flex; flex-direction: column; gap: 8px;">
           <label class="check">
             <input type="checkbox" id="optOcr" checked />
-            <span><strong>Đọc tên file từ ảnh chụp màn hình (OCR)</strong> (tự nhận diện mã ảnh như <span class="mono">SAN04783</span>)</span>
+            <span><strong>Dò tên file trong ảnh (Tên gốc + EXIF + OCR)</strong> (đọc chữ trên ảnh chụp màn hình, hỗ trợ 1 ảnh có nhiều mã như <span class="mono">SAN04783</span>)</span>
           </label>
           <label class="check">
             <input type="checkbox" id="optVisual" checked />
@@ -796,7 +796,8 @@
       const rawDir = document.getElementById("rawDir").value.trim();
       const destDir = document.getElementById("destDir").value.trim();
       const useOcr = currentMode !== "text" && document.getElementById("optOcr").checked;
-      const matchByVisual = currentMode !== "text" && (document.getElementById("optVisual").checked || useOcr);
+      const allowVisual = currentMode !== "text" && document.getElementById("optVisual").checked;
+      const matchByVisual = allowVisual || useOcr;
       const payload = {
         mode: currentMode,
         action,
@@ -808,6 +809,7 @@
         uploaded_images: uploadedImages,
         match_by_visual: matchByVisual,
         use_ocr: useOcr,
+        allow_visual: allowVisual,
         min_similarity: Number(document.getElementById("optSimilarity").value || 75),
         recursive: document.getElementById("optRecursive").checked,
         allow_suffix_match: document.getElementById("optSuffix").checked,

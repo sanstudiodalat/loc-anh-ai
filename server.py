@@ -331,6 +331,7 @@ class PickerHandler(BaseHTTPRequestHandler):
         conflict = str(body.get("conflict") or "skip")
         match_by_visual = bool(body.get("match_by_visual", False))
         use_ocr = bool(body.get("use_ocr", True))
+        allow_visual = bool(body.get("allow_visual", True))
         min_similarity = float(body.get("min_similarity", 75.0))
 
         if not raw_dir_str:
@@ -387,6 +388,7 @@ class PickerHandler(BaseHTTPRequestHandler):
                     recursive=recursive,
                     min_similarity=min_similarity,
                     use_ocr=use_ocr,
+                    allow_visual=allow_visual,
                     action=action,
                     include_xmp=include_xmp,
                     include_jpg_pair=include_jpg_pair,

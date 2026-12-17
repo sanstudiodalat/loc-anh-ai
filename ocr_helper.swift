@@ -1,24 +1,42 @@
 import Foundation
 import Vision
 
-for arg in CommandLine.arguments.dropFirst() {
-    let url = URL(fileURLWithPath: arg)
-    let req = VNRecognizeTextRequest()
-    req.recognitionLevel = .accurate
-    let handler = VNImageRequestHandler(url: url, options: [:])
-    do {
-        try handler.perform([req])
-        let lines = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
-        let payload: [String: Any] = ["path": arg, "lines": lines]
-        if let json = try? JSONSerialization.data(withJSONObject: payload),
-           let str = String(data: json, encoding: .utf8) {
-            print(str)
+let paths = Array(CommandLine.arguments.dropFirst())
+if paths.isEmpty {
+    exit(0)
+}
+
+var results = Array(repeating: [String](), count: paths.count)
+let lock = NSLock()
+let queue = OperationQueue()
+queue.maxConcurrentOperationCount = min(6, max(2, ProcessInfo.processInfo.activeProcessorCount))
+
+for (idx, path) in paths.enumerated() {
+    queue.addOperation {
+        let url = URL(fileURLWithPath: path)
+        let req = VNRecognizeTextRequest()
+        req.recognitionLevel = .accurate
+        req.usesLanguageCorrection = false
+        let handler = VNImageRequestHandler(url: url, options: [:])
+        var lines: [String] = []
+        do {
+            try handler.perform([req])
+            lines = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        } catch {
+            lines = []
         }
-    } catch {
-        let payload: [String: Any] = ["path": arg, "lines": []]
-        if let json = try? JSONSerialization.data(withJSONObject: payload),
-           let str = String(data: json, encoding: .utf8) {
-            print(str)
-        }
+        lock.lock()
+        results[idx] = lines
+        lock.unlock()
+    }
+}
+
+queue.waitUntilAllOperationsAreFinished()
+
+for (idx, path) in paths.enumerated() {
+    let payload: [String: Any] = ["path": path, "lines": results[idx]]
+    if let json = try? JSONSerialization.data(withJSONObject: payload),
+       let str = String(data: json, encoding: .utf8) {
+        print(str)
     }
 }
