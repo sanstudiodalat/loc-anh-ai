@@ -586,6 +586,9 @@ def match_visual_and_process(
     recursive: bool = True,
     min_similarity: float = 75.0,
     use_ocr: bool = True,
+    use_gemini: bool = False,
+    gemini_api_key: str | None = None,
+    gemini_model: str | None = None,
     allow_visual: bool = True,
     action: str = "preview",
     include_xmp: bool = True,
@@ -593,7 +596,7 @@ def match_visual_and_process(
     conflict: str = "skip",
     raw_extensions: set[str] | None = None,
 ) -> PickResult:
-    """Match client photos against RAW files by filename, EXIF, OCR (screenshot), or visual similarity.
+    """Match client photos against RAW files by filename, EXIF, OCR, Gemini AI, or visual similarity.
 
     client_items: list of (label, optional_file_path, optional_pil_image).
     """
@@ -647,7 +650,7 @@ def match_visual_and_process(
 
     # Phase 1B: Fast OCR pass on remaining images before decoding any RAW thumbnails
     ocr_matched_by_idx: dict[int, tuple[list[RawFileEntry], list[str]]] = {}
-    need_visual_indices: list[int] = []
+    after_ocr_indices: list[int] = []
 
     if use_ocr and need_ocr_items:
         from ocr_reader import extract_text_from_images
@@ -663,18 +666,48 @@ def match_visual_and_process(
             if hits:
                 ocr_matched_by_idx[orig_idx] = (hits, toks)
             else:
+                after_ocr_indices.append(orig_idx)
+    else:
+        after_ocr_indices = [orig_idx for orig_idx, _ in need_ocr_items]
+
+    # Phase 1C: Gemini AI Vision pass on remaining images before visual matching
+    gemini_matched_by_idx: dict[int, tuple[list[RawFileEntry], list[str]]] = {}
+    need_visual_indices: list[int] = []
+    errors: list[str] = []
+
+    if use_gemini and after_ocr_indices:
+        from gemini_reader import extract_text_with_gemini
+        sample_stems = [e.path.stem for e in entries[:8]]
+        gem_items = [client_items[i] for i in after_ocr_indices]
+        gem_lines_map, gem_errors = extract_text_with_gemini(
+            gem_items,
+            api_key=gemini_api_key,
+            model=gemini_model,
+            sample_stems=sample_stems,
+        )
+        errors.extend(gem_errors)
+        for sub_idx, orig_idx in enumerate(after_ocr_indices):
+            hits, toks = find_raw_matches_from_ocr_lines(
+                gem_lines_map.get(sub_idx, []),
+                by_exact_stem,
+                by_clean_stem,
+                by_ocr_stem,
+                by_ocr_agg,
+            )
+            if hits:
+                gemini_matched_by_idx[orig_idx] = (hits, toks)
+            else:
                 need_visual_indices.append(orig_idx)
     else:
-        need_visual_indices = [orig_idx for orig_idx, _ in need_ocr_items]
+        need_visual_indices = after_ocr_indices
 
-    # Phase 2: Build visual index ONLY if allowed and there are items not matched by filename/EXIF/OCR
+    # Phase 2: Build visual index ONLY if allowed and there are items not matched by filename/EXIF/OCR/Gemini
     raw_paths = [e.path for e in entries]
     indexed_paths: list[Path] = []
     raw_dhash_matrix = np.empty((0, 0), dtype=np.uint8)
     raw_gray_matrix = np.empty((0, 0), dtype=np.float32)
     raw_rgb_matrix = np.empty((0, 0), dtype=np.float32)
     raw_fine_matrix = np.empty((0, 0), dtype=np.float32)
-    errors: list[str] = []
 
     if allow_visual and need_visual_indices and raw_paths:
         sig_index = build_raw_visual_index(raw_paths)
@@ -723,16 +756,23 @@ def match_visual_and_process(
             items.append(item)
             continue
 
-        if idx in ocr_matched_by_idx:
-            hits, toks = ocr_matched_by_idx[idx]
+        if idx in ocr_matched_by_idx or idx in gemini_matched_by_idx:
+            if idx in ocr_matched_by_idx:
+                hits, toks = ocr_matched_by_idx[idx]
+                mtype = "ocr"
+                note = f"Đọc tên từ ảnh (OCR): {', '.join(toks)}"
+            else:
+                hits, toks = gemini_matched_by_idx[idx]
+                mtype = "gemini"
+                note = f"Gemini AI đọc từ ảnh: {', '.join(toks)}"
             matched_count += 1
             item = MatchItem(
                 query=label,
                 query_path=str(c_path) if c_path else "",
                 status="matched",
                 matched_files=[str(h.path) for h in hits],
-                match_type="ocr",
-                note=f"Đọc tên từ ảnh (OCR): {', '.join(toks)}",
+                match_type=mtype,
+                note=note,
             )
             c_delta, s_delta = _transfer_matched_files(
                 [h.path for h in hits],

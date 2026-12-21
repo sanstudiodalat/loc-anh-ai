@@ -445,6 +445,7 @@
         </div>
       </div>
       <div class="row" style="gap: 8px;">
+        <button type="button" id="btnGemini" onclick="openGeminiModal()" style="font-size: 12.5px; color: #c4b5fd; border-color: rgba(139, 92, 246, 0.45);">✨ <span id="geminiBadge">Gemini AI</span></button>
         <button type="button" id="btnLicense" onclick="openLicenseModal()" style="font-size: 12.5px; color: #fde68a; border-color: rgba(245, 158, 11, 0.4);">🔑 <span id="licenseBadge">Bản quyền</span></button>
         <button type="button" id="btnUpdate" onclick="openUpdateModal()" style="font-size: 12.5px; color: #d1d5db;">Cập nhật (<span id="appVersionBadge">v1.0.0</span>)</button>
         <button type="button" onclick="quitApp()" style="font-size: 12.5px; color: var(--muted);">Thoát App</button>
@@ -502,6 +503,10 @@
           <label class="check">
             <input type="checkbox" id="optOcr" checked />
             <span><strong>Dò tên file trong ảnh (Tên gốc + EXIF + OCR)</strong> (đọc chữ trên ảnh chụp màn hình, hỗ trợ 1 ảnh có nhiều mã như <span class="mono">SAN04783</span>)</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="optGemini" />
+            <span><strong>Dùng Gemini AI đọc tên file trong ảnh</strong> (khi OCR thường không đọc được chữ mờ/nghiêng — <a href="#" onclick="openGeminiModal(); return false;" style="color:#a78bfa;">Cấu hình Key</a>)</span>
           </label>
           <label class="check">
             <input type="checkbox" id="optVisual" checked />
@@ -603,6 +608,33 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+
+  <!-- GEMINI AI MODAL -->
+  <div id="geminiModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeGeminiModal()">
+    <div class="modal-box">
+      <div class="card-title" style="margin-bottom: 10px;">
+        <span>Cấu hình Gemini AI đọc ảnh</span>
+        <button type="button" onclick="closeGeminiModal()" style="padding: 4px 10px; font-size: 12px;">Đóng</button>
+      </div>
+      <div id="geminiStatusBox" class="scan-info" style="margin-bottom: 12px;">Chưa cấu hình Gemini API Key.</div>
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px;">Gemini API Key (lấy miễn phí tại Google AI Studio):</label>
+        <input type="text" id="geminiKeyInput" class="mono" placeholder="AIzaSy..." />
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px;">Model Gemini:</label>
+        <select id="geminiModelSelect">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh &amp; Chuẩn nhất)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+      </div>
+      <div id="geminiErrorBox" class="scan-info err hidden" style="margin-bottom: 12px;"></div>
+      <div class="row">
+        <button type="button" class="primary" onclick="saveGeminiSettings(true)">Kiểm tra &amp; Lưu Key</button>
+        <button type="button" class="danger" onclick="clearGeminiSettings()">Xoá Key</button>
+      </div>
+    </div>
+  </div>
 
   <!-- LICENSE / TRIAL KEY MODAL -->
   <div id="licenseModal" class="modal-backdrop hidden">
@@ -796,8 +828,9 @@
       const rawDir = document.getElementById("rawDir").value.trim();
       const destDir = document.getElementById("destDir").value.trim();
       const useOcr = currentMode !== "text" && document.getElementById("optOcr").checked;
+      const useGemini = currentMode !== "text" && document.getElementById("optGemini").checked;
       const allowVisual = currentMode !== "text" && document.getElementById("optVisual").checked;
-      const matchByVisual = allowVisual || useOcr;
+      const matchByVisual = allowVisual || useOcr || useGemini;
       const payload = {
         mode: currentMode,
         action,
@@ -809,6 +842,7 @@
         uploaded_images: uploadedImages,
         match_by_visual: matchByVisual,
         use_ocr: useOcr,
+        use_gemini: useGemini,
         allow_visual: allowVisual,
         min_similarity: Number(document.getElementById("optSimilarity").value || 75),
         recursive: document.getElementById("optRecursive").checked,
@@ -1162,6 +1196,83 @@
       }
     }
 
+    // --- Gemini AI Config UI ---
+    async function loadGeminiConfig() {
+      try {
+        const res = await fetch("/api/gemini-config");
+        const data = await res.json();
+        const badge = document.getElementById("geminiBadge");
+        const btn = document.getElementById("btnGemini");
+        const statusBox = document.getElementById("geminiStatusBox");
+        document.getElementById("geminiModelSelect").value = data.model || "gemini-2.5-flash";
+        if (data.configured) {
+          badge.textContent = "Gemini AI: Sẵn sàng";
+          btn.style.color = "#c4b5fd";
+          btn.style.borderColor = "rgba(139, 92, 246, 0.55)";
+          statusBox.className = "scan-info ok";
+          statusBox.textContent = `Đã cấu hình Key (${data.masked_key}) • Model: ${data.model}`;
+          document.getElementById("optGemini").checked = true;
+        } else {
+          badge.textContent = "Gemini AI";
+          statusBox.className = "scan-info";
+          statusBox.textContent = "Chưa cấu hình Gemini API Key.";
+        }
+      } catch (e) {}
+    }
+
+    function openGeminiModal() {
+      document.getElementById("geminiErrorBox").classList.add("hidden");
+      document.getElementById("geminiModal").classList.remove("hidden");
+    }
+
+    function closeGeminiModal() {
+      document.getElementById("geminiModal").classList.add("hidden");
+    }
+
+    async function saveGeminiSettings(testFirst) {
+      const apiKey = document.getElementById("geminiKeyInput").value.trim();
+      const model = document.getElementById("geminiModelSelect").value;
+      const errBox = document.getElementById("geminiErrorBox");
+      errBox.classList.add("hidden");
+      if (!apiKey) {
+        errBox.textContent = "Vui lòng nhập Gemini API Key.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      try {
+        const res = await fetch("/api/gemini-config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: apiKey, model, test: testFirst })
+        });
+        const data = await res.json();
+        if (data.error) {
+          errBox.textContent = data.error;
+          errBox.classList.remove("hidden");
+          return;
+        }
+        document.getElementById("geminiKeyInput").value = "";
+        await loadGeminiConfig();
+        closeGeminiModal();
+        showToast("Đã lưu & xác thực Gemini API Key thành công!");
+      } catch (e) {
+        errBox.textContent = "Lỗi kết nối: " + e.message;
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    async function clearGeminiSettings() {
+      await fetch("/api/gemini-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: "", test: false })
+      });
+      document.getElementById("optGemini").checked = false;
+      await loadGeminiConfig();
+      showToast("Đã xoá Gemini API Key.");
+    }
+
+    loadGeminiConfig();
     loadLicenseInfo();
     loadVersionInfo();
   </script>

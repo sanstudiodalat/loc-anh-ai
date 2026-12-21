@@ -18,6 +18,7 @@ import webbrowser
 
 from PIL import Image
 
+from gemini_reader import get_gemini_config, mask_api_key, save_gemini_config, test_gemini_api_key
 from license_mgr import activate_key, get_license_status
 from updater import (
     BUNDLED_VERSION,
@@ -178,6 +179,15 @@ class PickerHandler(BaseHTTPRequestHandler):
             self.wfile.write(data)
             return
 
+        if parsed.path == "/api/gemini-config":
+            key, model = get_gemini_config()
+            self._send_json({
+                "configured": bool(key),
+                "masked_key": mask_api_key(key),
+                "model": model,
+            })
+            return
+
         if parsed.path == "/api/license":
             self._send_json(get_license_status())
             return
@@ -257,6 +267,28 @@ class PickerHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if self.path == "/api/gemini-config":
+            api_key = str(body.get("api_key") or "").strip()
+            model = str(body.get("model") or "").strip()
+            do_test = bool(body.get("test", False))
+            if do_test:
+                key_to_test = api_key or get_gemini_config()[0]
+                mdl_to_test = model or get_gemini_config()[1]
+                try:
+                    test_gemini_api_key(key_to_test, mdl_to_test)
+                except Exception as exc:
+                    self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                    return
+            save_gemini_config(api_key, model or None)
+            saved_key, saved_model = get_gemini_config()
+            self._send_json({
+                "ok": True,
+                "configured": bool(saved_key),
+                "masked_key": mask_api_key(saved_key),
+                "model": saved_model,
+            })
+            return
+
         if self.path == "/api/activate-key":
             try:
                 status = activate_key(str(body.get("key") or ""))
@@ -331,6 +363,7 @@ class PickerHandler(BaseHTTPRequestHandler):
         conflict = str(body.get("conflict") or "skip")
         match_by_visual = bool(body.get("match_by_visual", False))
         use_ocr = bool(body.get("use_ocr", True))
+        use_gemini = bool(body.get("use_gemini", False))
         allow_visual = bool(body.get("allow_visual", True))
         min_similarity = float(body.get("min_similarity", 75.0))
 
@@ -388,6 +421,7 @@ class PickerHandler(BaseHTTPRequestHandler):
                     recursive=recursive,
                     min_similarity=min_similarity,
                     use_ocr=use_ocr,
+                    use_gemini=use_gemini,
                     allow_visual=allow_visual,
                     action=action,
                     include_xmp=include_xmp,

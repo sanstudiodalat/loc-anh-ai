@@ -1,10 +1,10 @@
 {
-  "version": "1.0.3",
-  "notes": "Nâng cấp dò tên file trong ảnh (OCR đa luồng, EXIF, 1 ảnh nhiều mã, sửa nhầm ký tự)",
-  "base_url": "https://raw.githubusercontent.com/sanstudiodalat/loc-anh-ai/main/",
+  "version": "1.0.4",
+  "notes": "Thêm Gemini AI đọc tên file trong ảnh trước khi tìm ảnh giống",
+  "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
-      "sha256": "6d4cdf4e64131b583e5457be9502d4a5eba6aefb68340d81a87cf03e3eb2ba8a"
+      "sha256": "2592ea331f4f131f5f803775f21c03b692efad3ec771e1900384470569e98fcc"
     },
     "visual_matcher.py": {
       "sha256": "65977b47ef39a71b81a769c2f1bdab579035abf49e6077d40260b5f02c9ceb6d"
@@ -12,8 +12,11 @@
     "ocr_reader.py": {
       "sha256": "ec9c5deaf230d0e2415825ba12d636f56e5094b25cbeedb559b2dc0951a88005"
     },
+    "gemini_reader.py": {
+      "sha256": "f03b5d21068580e5c0c6b795295c8a92aa3496c9634febe1c7a647c4c420884d"
+    },
     "static/index.html": {
-      "sha256": "bd4d5b5bf7b2b6de5990642c245ca1d1a0733ccbaa0df764bd41bb8434bc51c9"
+      "sha256": "316368974634b1c8600d384b021f5927bbe40b7fd2b0b0663903c6e4f41a4d2f"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"

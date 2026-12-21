@@ -431,6 +431,40 @@ class TestMatcher(unittest.TestCase):
             self.assertEqual(res.items[0].match_type, "exif")
             self.assertTrue((dest_dir / "SAN05001.ARW").exists())
 
+    def test_gemini_vision_reads_filename_before_visual_search(self) -> None:
+        from unittest.mock import patch
+        import gemini_reader
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_dir = root / "RAW"
+            dest_dir = root / "OUT"
+            raw_dir.mkdir()
+            (raw_dir / "SAN06012.ARW").write_bytes(b"arw6012")
+            (raw_dir / "SAN06015.ARW").write_bytes(b"arw6015")
+
+            # Messenger-renamed screenshot with no EXIF/OCR text (mocking Gemini response)
+            img = self._make_sample_image("sunset", size=(240, 160))
+            img_path = root / "1797689773276_abc.jpg"
+            img.save(img_path)
+
+            with patch.object(gemini_reader, "call_gemini_vision", return_value=["SAN06012", "SAN06015"]):
+                res = match_visual_and_process(
+                    raw_dir=raw_dir,
+                    dest_dir=dest_dir,
+                    client_items=[(img_path.name, img_path, None)],
+                    use_ocr=False,
+                    use_gemini=True,
+                    gemini_api_key="test-fake-key",
+                    allow_visual=False,
+                    action="copy",
+                )
+            self.assertEqual(res.matched_count, 1)
+            self.assertEqual(res.items[0].match_type, "gemini")
+            self.assertIn("Gemini AI đọc từ ảnh", res.items[0].note)
+            self.assertTrue((dest_dir / "SAN06012.ARW").exists())
+            self.assertTrue((dest_dir / "SAN06015.ARW").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

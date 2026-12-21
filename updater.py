@@ -10,7 +10,7 @@ import tempfile
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
-BUNDLED_VERSION = "1.0.3"
+BUNDLED_VERSION = "1.0.4"
 # You can set a default manifest URL here before building .app / .exe
 DEFAULT_UPDATE_URL = "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/manifest.json"
 
@@ -23,6 +23,7 @@ ALLOWED_UPDATE_FILES = {
     "matcher.py",
     "visual_matcher.py",
     "ocr_reader.py",
+    "gemini_reader.py",
     "static/index.html",
     "static/logo.png",
 }
