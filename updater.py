@@ -6,11 +6,12 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import ssl
 import tempfile
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
-BUNDLED_VERSION = "1.0.4"
+BUNDLED_VERSION = "1.0.5"
 # You can set a default manifest URL here before building .app / .exe
 DEFAULT_UPDATE_URL = "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/manifest.json"
 
@@ -44,7 +45,7 @@ def get_current_version() -> tuple[str, bool]:
         try:
             data = json.loads(LOCAL_MANIFEST_FILE.read_text(encoding="utf-8"))
             ver = str(data.get("version") or BUNDLED_VERSION)
-            if parse_version(ver) >= parse_version(BUNDLED_VERSION):
+            if parse_version(ver) > parse_version(BUNDLED_VERSION):
                 return ver, True
         except Exception:
             pass
@@ -75,9 +76,17 @@ def save_update_url(url: str) -> None:
     CONFIG_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 def _fetch_bytes(url: str, timeout: int = 15) -> bytes:
     req = Request(url, headers={"User-Agent": "LocAnhAI-Updater/1.0", "Cache-Control": "no-cache"})
-    with urlopen(req, timeout=timeout) as resp:
+    with urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
         return resp.read()
 
 

@@ -30,7 +30,7 @@ from updater import (
     reset_hot_updates,
 )
 
-if UPDATES_DIR.is_dir():
+if UPDATES_DIR.is_dir() and get_current_version()[1]:
     sys.path.insert(0, str(UPDATES_DIR))
 
 from matcher import (
@@ -48,9 +48,10 @@ STATIC_DIR = BASE_DIR / "static"
 
 
 def _static_file(filename: str) -> Path:
-    updated = UPDATES_DIR / "static" / filename
-    if updated.is_file():
-        return updated
+    if get_current_version()[1]:
+        updated = UPDATES_DIR / "static" / filename
+        if updated.is_file():
+            return updated
     return STATIC_DIR / filename
 
 

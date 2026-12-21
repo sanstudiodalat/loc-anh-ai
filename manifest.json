@@ -1,6 +1,6 @@
 {
-  "version": "1.0.4",
-  "notes": "Thêm Gemini AI đọc tên file trong ảnh trước khi tìm ảnh giống",
+  "version": "1.0.5",
+  "notes": "Sửa lỗi chứng chỉ SSL khi cập nhật từ xa và gọi Gemini AI",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
@@ -13,7 +13,7 @@
       "sha256": "ec9c5deaf230d0e2415825ba12d636f56e5094b25cbeedb559b2dc0951a88005"
     },
     "gemini_reader.py": {
-      "sha256": "f03b5d21068580e5c0c6b795295c8a92aa3496c9634febe1c7a647c4c420884d"
+      "sha256": "b4057803f870fea96fef15c0af0bacebcdc0f00de2391d746e92602f854cf3f3"
     },
     "static/index.html": {
       "sha256": "316368974634b1c8600d384b021f5927bbe40b7fd2b0b0663903c6e4f41a4d2f"

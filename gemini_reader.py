@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import ssl
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -95,6 +96,14 @@ def _build_prompt(sample_stems: list[str] | None = None) -> str:
     )
 
 
+def _ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 def call_gemini_vision(
     jpeg_b64: str,
     api_key: str,
@@ -124,7 +133,7 @@ def call_gemini_vision(
         method="POST",
     )
     try:
-        with urlopen(req, timeout=timeout) as resp:
+        with urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="ignore")
@@ -165,7 +174,7 @@ def test_gemini_api_key(api_key: str, model: str = DEFAULT_GEMINI_MODEL) -> dict
         method="POST",
     )
     try:
-        with urlopen(req, timeout=15) as resp:
+        with urlopen(req, timeout=15, context=_ssl_context()) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         return {"ok": True, "model": model, "has_candidates": bool(data.get("candidates"))}
     except HTTPError as exc:
