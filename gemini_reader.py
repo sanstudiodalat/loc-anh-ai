@@ -17,7 +17,7 @@ from PIL import Image, ImageOps
 
 APP_DATA_DIR = Path.home() / ".loc_anh_ai"
 CONFIG_FILE = APP_DATA_DIR / "config.json"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 _MAX_IMAGE_DIM = 1280
 
 
@@ -137,6 +137,8 @@ def call_gemini_vision(
             data = json.loads(resp.read().decode("utf-8"))
     except HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="ignore")
+        if exc.code == 404 and model != DEFAULT_GEMINI_MODEL:
+            return call_gemini_vision(jpeg_b64, api_key, DEFAULT_GEMINI_MODEL, sample_stems=sample_stems, timeout=timeout)
         raise RuntimeError(f"Gemini API HTTP {exc.code}: {err_body[:200]}") from exc
     except URLError as exc:
         raise RuntimeError(f"Lỗi kết nối Gemini API: {exc.reason}") from exc
@@ -179,6 +181,8 @@ def test_gemini_api_key(api_key: str, model: str = DEFAULT_GEMINI_MODEL) -> dict
         return {"ok": True, "model": model, "has_candidates": bool(data.get("candidates"))}
     except HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="ignore")
+        if exc.code == 404 and model != DEFAULT_GEMINI_MODEL:
+            return test_gemini_api_key(key, DEFAULT_GEMINI_MODEL)
         raise ValueError(f"Gemini API Key không hợp lệ hoặc lỗi ({exc.code}): {err_body[:180]}") from exc
     except URLError as exc:
         raise ValueError(f"Không kết nối được tới Gemini API: {exc.reason}") from exc

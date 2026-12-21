@@ -1,6 +1,6 @@
 {
-  "version": "1.0.5",
-  "notes": "Sửa lỗi chứng chỉ SSL khi cập nhật từ xa và gọi Gemini AI",
+  "version": "1.0.6",
+  "notes": "Cập nhật model mặc định gemini-3.5-flash-lite và tự động fallback khi model cũ 404",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
@@ -13,10 +13,10 @@
       "sha256": "ec9c5deaf230d0e2415825ba12d636f56e5094b25cbeedb559b2dc0951a88005"
     },
     "gemini_reader.py": {
-      "sha256": "b4057803f870fea96fef15c0af0bacebcdc0f00de2391d746e92602f854cf3f3"
+      "sha256": "c834009cad2f2ba4fd418148bc2a397ff4bdd9367a0ac212b6864843ac1213c2"
     },
     "static/index.html": {
-      "sha256": "316368974634b1c8600d384b021f5927bbe40b7fd2b0b0663903c6e4f41a4d2f"
+      "sha256": "973f1abdd04ccd64cc68fe1820bd962606d8e7fefe0db8f885f68aac7b96924b"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"
