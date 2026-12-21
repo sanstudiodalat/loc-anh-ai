@@ -32,6 +32,64 @@ _CACHE_LOCK = threading.Lock()
 _EMBEDDED_SCAN_BYTES = 4 * 1024 * 1024  # Read only first 4MB to find embedded preview JPEG
 
 
+def _read_raw_orientation(raw_path: Path) -> int:
+    """Read EXIF Orientation tag (1..8) from RAW header if readable by Pillow."""
+    try:
+        with Image.open(raw_path) as raw_img:
+            exif = raw_img.getexif()
+            val = exif.get(274)
+            if isinstance(val, int) and 1 <= val <= 8:
+                return val
+    except Exception:
+        pass
+    return 1
+
+
+def _apply_exif_orientation(img: Image.Image, orientation: int) -> Image.Image:
+    if orientation == 2:
+        return img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    if orientation == 3:
+        return img.transpose(Image.Transpose.ROTATE_180)
+    if orientation == 4:
+        return img.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    if orientation == 5:
+        return img.transpose(Image.Transpose.TRANSPOSE)
+    if orientation == 6:
+        return img.transpose(Image.Transpose.ROTATE_270)
+    if orientation == 7:
+        return img.transpose(Image.Transpose.TRANSVERSE)
+    if orientation == 8:
+        return img.transpose(Image.Transpose.ROTATE_90)
+    return img
+
+
+def _autocrop_screenshot_borders(img: Image.Image) -> Image.Image:
+    """Trim solid black/white letterbox borders from screenshots before visual comparison."""
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    if w < 80 or h < 80:
+        return img
+    arr = np.asarray(rgb, dtype=np.int16)
+    # Row/col is considered border if nearly uniform (low std) and very dark or very bright
+    row_std = arr.std(axis=(1, 2))
+    row_mean = arr.mean(axis=(1, 2))
+    col_std = arr.std(axis=(0, 2))
+    col_mean = arr.mean(axis=(0, 2))
+
+    is_content_row = ~((row_std < 14) & ((row_mean < 28) | (row_mean > 235)))
+    is_content_col = ~((col_std < 14) & ((col_mean < 28) | (col_mean > 235)))
+
+    ys = np.where(is_content_row)[0]
+    xs = np.where(is_content_col)[0]
+    if len(ys) < h * 0.25 or len(xs) < w * 0.25:
+        return img
+    y0, y1 = int(ys[0]), int(ys[-1]) + 1
+    x0, x1 = int(xs[0]), int(xs[-1]) + 1
+    if (y1 - y0) >= h * 0.96 and (x1 - x0) >= w * 0.96:
+        return img
+    return img.crop((x0, y0, x1, y1))
+
+
 def _extract_embedded_jpeg(raw_path: Path, min_dim: int = 120) -> Image.Image | None:
     """Fast-path: extract an embedded JPEG preview from a RAW file without full demosaicing."""
     try:
@@ -69,6 +127,11 @@ def _extract_embedded_jpeg(raw_path: Path, min_dim: int = 120) -> Image.Image | 
         # Stop early once we find a solid preview (>= 480px)
         if best_img is not None and best_img.size[0] >= 480:
             break
+
+    if best_img is not None:
+        orient = _read_raw_orientation(raw_path)
+        if orient != 1:
+            best_img = _apply_exif_orientation(best_img, orient)
 
     return best_img
 
@@ -160,9 +223,11 @@ def get_or_create_thumbnail(src_path: Path, prefer_jpg_pair: bool = True, max_si
     return None
 
 
-def compute_signature_from_image(img: Image.Image) -> VisualSignature:
+def compute_signature_from_image(img: Image.Image, trim_borders: bool = False) -> VisualSignature:
     """Compute multi-scale dHash, luminance-normalized structure, and RGB vector."""
     img = ImageOps.exif_transpose(img).convert("RGB")
+    if trim_borders:
+        img = _autocrop_screenshot_borders(img)
     gray_full = img.convert("L")
 
     # 1. Coarse 8x8 dHash (horizontal + vertical gradients on 9x9 grayscale)
@@ -358,6 +423,45 @@ def _best_shift_ncc(q_2d: np.ndarray, c_2d: np.ndarray, max_shift: int = 3) -> f
     return max(0.0, min(1.0, best))
 
 
+def _best_shift_ncc_rotations(q_2d: np.ndarray, c_2d: np.ndarray, max_shift: int = 3) -> float:
+    """Max NCC across 0/90/180/270 degree rotations to handle un-rotated RAW previews."""
+    best = _best_shift_ncc(q_2d, c_2d, max_shift=max_shift)
+    if best >= 0.85:
+        return best
+    for k in (1, 2, 3):
+        rot_sim = _best_shift_ncc(np.rot90(q_2d, k), c_2d, max_shift=max_shift)
+        if rot_sim > best:
+            best = rot_sim
+    return best
+
+
+def compute_pair_visual_similarity(query_img: Image.Image, raw_path: Path) -> float | None:
+    """Quickly compute rotation-tolerant visual similarity (0..100) between a client image and one RAW file."""
+    r_sig = compute_signature_from_path(raw_path)
+    if r_sig is None:
+        return None
+    base_img = _autocrop_screenshot_borders(ImageOps.exif_transpose(query_img).convert("RGB"))
+    r_dhash = np.asarray(r_sig.dhash_bits, dtype=np.uint8)
+    r_rgb = np.asarray(r_sig.rgb_vec, dtype=np.float32)
+    r_2d = np.asarray(r_sig.fine_gray, dtype=np.float32).reshape((_FINE_SIZE, _FINE_SIZE))
+
+    best = 0.0
+    for angle in (0, 90, 180, 270):
+        q_rot = base_img if angle == 0 else base_img.rotate(angle, expand=True)
+        q_sig = compute_signature_from_image(q_rot)
+        q_dhash = np.asarray(q_sig.dhash_bits, dtype=np.uint8)
+        q_rgb = np.asarray(q_sig.rgb_vec, dtype=np.float32)
+        q_2d = np.asarray(q_sig.fine_gray, dtype=np.float32).reshape((_FINE_SIZE, _FINE_SIZE))
+
+        d_sim = 1.0 - (float(np.count_nonzero(r_dhash != q_dhash)) / float(len(q_dhash)))
+        c_sim = max(0.0, min(1.0, float(np.dot(r_rgb, q_rgb))))
+        ncc = _best_shift_ncc(q_2d, r_2d, max_shift=4)
+        score = (0.65 * ncc + 0.20 * d_sim + 0.15 * c_sim) * 100.0
+        if score > best:
+            best = score
+    return round(best, 1)
+
+
 def find_best_visual_matches(
     query_sig: VisualSignature,
     raw_paths: list[Path],
@@ -366,34 +470,53 @@ def find_best_visual_matches(
     raw_rgb_matrix: np.ndarray,
     raw_fine_matrix: np.ndarray,
     top_k: int = 3,
+    query_img: Image.Image | None = None,
 ) -> list[VisualMatchCandidate]:
-    """2-stage visual matching: fast coarse screening -> shift/crop-tolerant fine re-ranking."""
+    """2-stage visual matching: fast coarse screening -> shift/crop/rotation-tolerant fine re-ranking."""
     if len(raw_paths) == 0:
         return []
 
-    q_dhash = np.asarray(query_sig.dhash_bits, dtype=np.uint8)
-    q_gray = np.asarray(query_sig.gray_vec, dtype=np.float32)
-    q_rgb = np.asarray(query_sig.rgb_vec, dtype=np.float32)
+    # Build rotated query signatures if raw PIL image is provided (handles sideways RAWs)
+    query_variants: list[VisualSignature] = [query_sig]
+    if query_img is not None:
+        base_img = _autocrop_screenshot_borders(ImageOps.exif_transpose(query_img).convert("RGB"))
+        query_variants = [compute_signature_from_image(base_img)]
+        for angle in (90, 270):
+            query_variants.append(compute_signature_from_image(base_img.rotate(angle, expand=True)))
 
-    # Stage 1: Coarse screening across all RAWs
-    hamming = np.count_nonzero(raw_dhash_matrix != q_dhash, axis=1)
-    dhash_sims = 1.0 - (hamming / float(len(q_dhash)))
-    gray_sims = np.clip(raw_gray_matrix @ q_gray, 0.0, 1.0)
-    rgb_sims = np.clip(raw_rgb_matrix @ q_rgb, 0.0, 1.0)
-    coarse_score = 0.45 * dhash_sims + 0.35 * gray_sims + 0.20 * rgb_sims
+    # Stage 1: Coarse screening across all RAWs (best across orientations)
+    best_coarse = np.zeros(len(raw_paths), dtype=np.float32)
+    best_dhash = np.zeros(len(raw_paths), dtype=np.float32)
+    best_rgb = np.zeros(len(raw_paths), dtype=np.float32)
 
-    pool_k = min(20, len(raw_paths))
-    pool_idx = np.argpartition(-coarse_score, pool_k - 1)[:pool_k]
+    for qv in query_variants:
+        q_dhash = np.asarray(qv.dhash_bits, dtype=np.uint8)
+        q_gray = np.asarray(qv.gray_vec, dtype=np.float32)
+        q_rgb = np.asarray(qv.rgb_vec, dtype=np.float32)
 
-    # Stage 2: Fine shift-tolerant NCC on top 20 candidates
-    q_2d = np.asarray(query_sig.fine_gray, dtype=np.float32).reshape((_FINE_SIZE, _FINE_SIZE))
+        hamming = np.count_nonzero(raw_dhash_matrix != q_dhash, axis=1)
+        dhash_sims = 1.0 - (hamming / float(len(q_dhash)))
+        gray_sims = np.clip(raw_gray_matrix @ q_gray, 0.0, 1.0)
+        rgb_sims = np.clip(raw_rgb_matrix @ q_rgb, 0.0, 1.0)
+        coarse_score = 0.45 * dhash_sims + 0.35 * gray_sims + 0.20 * rgb_sims
+
+        mask = coarse_score > best_coarse
+        best_coarse = np.where(mask, coarse_score, best_coarse)
+        best_dhash = np.where(mask, dhash_sims, best_dhash)
+        best_rgb = np.where(mask, rgb_sims, best_rgb)
+
+    pool_k = min(24, len(raw_paths))
+    pool_idx = np.argpartition(-best_coarse, pool_k - 1)[:pool_k]
+
+    # Stage 2: Fine shift & rotation-tolerant NCC on top 24 candidates
+    q_2d = np.asarray(query_variants[0].fine_gray, dtype=np.float32).reshape((_FINE_SIZE, _FINE_SIZE))
     reranked: list[VisualMatchCandidate] = []
     for idx in pool_idx:
         i = int(idx)
         c_2d = raw_fine_matrix[i].reshape((_FINE_SIZE, _FINE_SIZE))
-        fine_ncc = _best_shift_ncc(q_2d, c_2d, max_shift=3)
-        d_sim = float(dhash_sims[i])
-        c_sim = float(rgb_sims[i])
+        fine_ncc = _best_shift_ncc_rotations(q_2d, c_2d, max_shift=3)
+        d_sim = float(best_dhash[i])
+        c_sim = float(best_rgb[i])
         final_sim = (0.65 * fine_ncc + 0.20 * d_sim + 0.15 * c_sim) * 100.0
         reranked.append(
             VisualMatchCandidate(

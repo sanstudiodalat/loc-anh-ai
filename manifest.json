@@ -1,13 +1,13 @@
 {
-  "version": "1.0.7",
-  "notes": "Thêm tính năng lọc kỹ bằng tay (chọn/bỏ từng file, phóng to so sánh cạnh nhau & tìm RAW thủ công)",
+  "version": "1.0.8",
+  "notes": "Chống nhận diện sai: kiểm chứng chéo hình ảnh, tự cắt viền đen/xoay 4 góc, cảnh báo lệch hình & tìm lại bằng hình ảnh trong Modal Lọc kỹ",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
-      "sha256": "c5aa7b4a7b10a223743161e35232f0ec35b5eea16cd7accb3ccd54810f90c957"
+      "sha256": "35a24e92333bcdc9e37b11cb92c2ae198bc49b0c65e826e365c68fed50f07a4e"
     },
     "visual_matcher.py": {
-      "sha256": "9ee7edad933026f8267e36c933d41384913ffcc1518f8b948df7791c6bb2e8ee"
+      "sha256": "764d1d409f54044172e534f4fb0c4925512c2517a62b58a87146fff557326d93"
     },
     "ocr_reader.py": {
       "sha256": "ec9c5deaf230d0e2415825ba12d636f56e5094b25cbeedb559b2dc0951a88005"
@@ -16,7 +16,7 @@
       "sha256": "c834009cad2f2ba4fd418148bc2a397ff4bdd9367a0ac212b6864843ac1213c2"
     },
     "static/index.html": {
-      "sha256": "fe66338a06dba902a13de792d94b3be34a3c7844ed0dc06eebe1e21b6158182f"
+      "sha256": "4f9cb540aea618488c831dde105b7e1610387ac889ee52cb2684d9b9c6368690"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"

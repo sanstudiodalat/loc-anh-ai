@@ -41,6 +41,7 @@ from matcher import (
     parse_client_text,
     scan_raw_folder,
     search_raw_files,
+    suggest_visual_matches_for_query,
     transfer_explicit_files,
 )
 from visual_matcher import decode_image_bytes, get_or_create_thumbnail
@@ -301,6 +302,30 @@ class PickerHandler(BaseHTTPRequestHandler):
             try:
                 status = activate_key(str(body.get("key") or ""))
                 self._send_json(status)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return
+
+        if self.path == "/api/visual-suggest":
+            raw_dir_str = str(body.get("raw_dir") or "").strip()
+            query_path_str = str(body.get("query_path") or "").strip()
+            data_url = str(body.get("data_url") or "")
+            recursive = bool(body.get("recursive", True))
+            if not raw_dir_str:
+                self._send_json({"error": "Thiếu thư mục RAW."}, HTTPStatus.BAD_REQUEST)
+                return
+            raw_dir = Path(raw_dir_str).expanduser()
+            if not raw_dir.is_dir():
+                self._send_json({"error": f"Thư mục RAW không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
+                return
+            c_path = Path(query_path_str).expanduser() if query_path_str else None
+            c_img = None
+            if (c_path is None or not c_path.is_file()) and "," in data_url:
+                b64 = data_url.split(",", 1)[1]
+                c_img = decode_image_bytes(base64.b64decode(b64), "query.jpg")
+            try:
+                cands = suggest_visual_matches_for_query(raw_dir, c_path, c_img, recursive=recursive, top_k=6)
+                self._send_json({"candidates": cands})
             except Exception as exc:
                 self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return

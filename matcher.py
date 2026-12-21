@@ -81,6 +81,7 @@ class MatchItem:
     similarity: float | None = None
     query_path: str = ""
     candidates: list[dict] = field(default_factory=list)
+    warning: str = ""
 
 
 @dataclass
@@ -603,6 +604,7 @@ def match_visual_and_process(
     import numpy as np
     from visual_matcher import (
         build_raw_visual_index,
+        compute_pair_visual_similarity,
         compute_signature_from_image,
         compute_signature_from_path,
         find_best_visual_matches,
@@ -766,6 +768,40 @@ def match_visual_and_process(
                 mtype = "gemini"
                 note = f"Gemini AI đọc từ ảnh: {', '.join(toks)}"
             matched_count += 1
+
+            # Visual cross-check against matched RAWs to detect potential misreads
+            warning_msg = ""
+            q_pil_verify = c_img
+            opened_verify = False
+            if q_pil_verify is None and c_path is not None and c_path.is_file():
+                try:
+                    from PIL import Image
+                    q_pil_verify = Image.open(c_path)
+                    opened_verify = True
+                except Exception:
+                    q_pil_verify = None
+            if q_pil_verify is not None and hits:
+                try:
+                    sims = []
+                    for h in hits[:5]:
+                        s = compute_pair_visual_similarity(q_pil_verify, h.path)
+                        if s is not None:
+                            sims.append((h.path.name, s))
+                    if sims:
+                        max_s = max(s for _, s in sims)
+                        min_s = min(s for _, s in sims)
+                        if max_s < 55.0:
+                            warning_msg = f"⚠️ Nghi ngờ đọc nhầm tên (hình ảnh chỉ giống {max_s}%)"
+                        elif len(sims) > 1 and min_s < 55.0 and max_s >= 65.0:
+                            low_names = [n for n, s in sims if s < 55.0]
+                            warning_msg = f"⚠️ Có ảnh phụ/lệch hình: {', '.join(low_names)}"
+                finally:
+                    if opened_verify:
+                        try:
+                            q_pil_verify.close()
+                        except Exception:
+                            pass
+
             item = MatchItem(
                 query=label,
                 query_path=str(c_path) if c_path else "",
@@ -773,6 +809,7 @@ def match_visual_and_process(
                 matched_files=[str(h.path) for h in hits],
                 match_type=mtype,
                 note=note,
+                warning=warning_msg,
             )
             c_delta, s_delta = _transfer_matched_files(
                 [h.path for h in hits],
@@ -801,13 +838,25 @@ def match_visual_and_process(
             unmatched_queries.append(label)
             continue
 
+        q_pil = c_img
+        opened_q = False
+        if q_pil is None and c_path is not None and c_path.is_file():
+            try:
+                from PIL import Image
+                q_pil = Image.open(c_path)
+                opened_q = True
+            except Exception:
+                q_pil = None
+
         q_sig = None
-        if c_img is not None:
-            q_sig = compute_signature_from_image(c_img)
+        if q_pil is not None:
+            q_sig = compute_signature_from_image(q_pil, trim_borders=True)
         elif c_path is not None:
             q_sig = compute_signature_from_path(c_path)
 
         if q_sig is None:
+            if opened_q and q_pil is not None:
+                q_pil.close()
             items.append(MatchItem(
                 query=label,
                 query_path=str(c_path) if c_path else "",
@@ -824,8 +873,11 @@ def match_visual_and_process(
             raw_gray_matrix,
             raw_rgb_matrix,
             raw_fine_matrix,
-            top_k=3,
+            top_k=4,
+            query_img=q_pil,
         )
+        if opened_q and q_pil is not None:
+            q_pil.close()
         cand_dicts = [
             {"path": str(c.raw_path), "name": c.raw_path.name, "similarity": c.similarity}
             for c in candidates
@@ -963,5 +1015,56 @@ def transfer_explicit_files(
         "transferred_files": transferred_files,
         "errors": errors,
     }
+
+
+def suggest_visual_matches_for_query(
+    raw_dir: Path,
+    c_path: Path | None,
+    c_img: object | None,
+    *,
+    recursive: bool = True,
+    top_k: int = 6,
+) -> list[dict]:
+    """Find top visual RAW candidates for a single client image (used when OCR/Gemini misreads)."""
+    import numpy as np
+    from PIL import Image
+    from visual_matcher import (
+        build_raw_visual_index,
+        compute_signature_from_image,
+        find_best_visual_matches,
+    )
+
+    q_pil = c_img
+    opened = False
+    if q_pil is None and c_path is not None and c_path.is_file():
+        q_pil = Image.open(c_path)
+        opened = True
+    if q_pil is None:
+        return []
+
+    try:
+        entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+        raw_paths = [e.path for e in entries]
+        sig_index = build_raw_visual_index(raw_paths)
+        indexed_paths = [p for p in raw_paths if p in sig_index]
+        if not indexed_paths:
+            return []
+
+        raw_dhash = np.asarray([sig_index[p].dhash_bits for p in indexed_paths], dtype=np.uint8)
+        raw_gray = np.asarray([sig_index[p].gray_vec for p in indexed_paths], dtype=np.float32)
+        raw_rgb = np.asarray([sig_index[p].rgb_vec for p in indexed_paths], dtype=np.float32)
+        raw_fine = np.asarray([sig_index[p].fine_gray for p in indexed_paths], dtype=np.float32)
+
+        q_sig = compute_signature_from_image(q_pil, trim_borders=True)
+        cands = find_best_visual_matches(
+            q_sig, indexed_paths, raw_dhash, raw_gray, raw_rgb, raw_fine, top_k=top_k, query_img=q_pil
+        )
+        return [{"path": str(c.raw_path), "name": c.raw_path.name, "similarity": c.similarity} for c in cands]
+    finally:
+        if opened:
+            try:
+                q_pil.close()
+            except Exception:
+                pass
 
 

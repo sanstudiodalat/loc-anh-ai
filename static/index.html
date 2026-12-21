@@ -667,6 +667,7 @@
       <div class="tabs" id="filterTabs">
         <button type="button" class="tab active" onclick="filterTable('all', this)">Tất cả</button>
         <button type="button" class="tab" onclick="filterTable('matched', this)">Khớp</button>
+        <button type="button" class="tab" onclick="filterTable('warning', this)" style="color: #fbbf24;">⚠️ Nghi ngờ sai</button>
         <button type="button" class="tab" onclick="filterTable('unmatched', this)">Không tìm thấy</button>
         <button type="button" class="tab" onclick="filterTable('ambiguous', this)">Trùng mã số</button>
       </div>
@@ -716,7 +717,10 @@
         <div class="compare-pane">
           <div class="row" style="justify-content: space-between;">
             <span style="font-size: 12.5px; font-weight: 600; color: #cbd5e1;">Ảnh RAW đối chiếu: <span id="revActiveRawName" class="mono" style="color: #34d399;">—</span></span>
-            <label class="check" style="font-size: 12.5px;"><input type="checkbox" id="revActiveCheckbox" onchange="toggleActiveReviewRaw(this.checked)" /> Giữ lại file này</label>
+            <div class="row" style="gap: 8px;">
+              <button type="button" onclick="rotateReviewRaw()" style="padding: 3px 9px; font-size: 12px;" title="Xoay ảnh 90°">↻ Xoay 90°</button>
+              <label class="check" style="font-size: 12.5px;"><input type="checkbox" id="revActiveCheckbox" onchange="toggleActiveReviewRaw(this.checked)" /> Giữ lại</label>
+            </div>
           </div>
           <div class="compare-img-wrap" id="revRawImgWrap"></div>
           <div id="revChipsList" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
@@ -724,8 +728,9 @@
       </div>
 
       <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
-        <div class="row" style="gap: 8px;">
-          <input type="text" id="revManualSearch" placeholder="Tìm thêm file RAW thủ công (nhập số đuôi hoặc tên, VD: 8814)…" oninput="searchManualRaw(this.value)" />
+        <div class="row" style="gap: 8px; flex-wrap: wrap;">
+          <button type="button" onclick="findVisualSuggestionsForCurrent()" style="border-color: rgba(139, 92, 246, 0.55); color: #ddd6fe;">✨ Tìm lại bằng hình ảnh (khi nhận diện sai)</button>
+          <input type="text" id="revManualSearch" style="flex: 1; min-width: 200px;" placeholder="Hoặc tìm thủ công (nhập số đuôi hoặc tên, VD: 8814)…" oninput="searchManualRaw(this.value)" />
           <button type="button" onclick="searchManualRaw(document.getElementById('revManualSearch').value)">Tìm RAW</button>
         </div>
         <div id="revSearchResults" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;"></div>
@@ -813,6 +818,7 @@
     let selectedRawSet = new Set();
     let reviewIdx = 0;
     let reviewActiveRawPath = "";
+    let reviewRawRotation = 0;
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1131,7 +1137,11 @@
       };
       const indexedItems = lastResult.items
         .map((it, origIdx) => ({ it, origIdx }))
-        .filter(({ it }) => currentFilter === "all" || it.status === currentFilter);
+        .filter(({ it }) => {
+          if (currentFilter === "all") return true;
+          if (currentFilter === "warning") return Boolean(it.warning);
+          return it.status === currentFilter;
+        });
 
       tbody.innerHTML = indexedItems.map(({ it, origIdx }, idx) => {
         const matchedList = it.matched_files || [];
@@ -1185,6 +1195,7 @@
               </div>
             </td>
             <td style="color: var(--muted); font-size: 12px;">
+              ${it.warning ? `<div style="color: #fbbf24; font-weight: 600; margin-bottom: 4px;">${escapeHtml(it.warning)}</div>` : ""}
               <div>${escapeHtml(noteParts.join(" • "))}</div>
               <button type="button" onclick="openManualReview(${origIdx})" style="margin-top: 6px; padding: 4px 10px; font-size: 11.5px;">🔍 Soi &amp; Lọc kỹ</button>
             </td>
@@ -1216,6 +1227,7 @@
 
     function setActiveReviewRaw(rawPath) {
       reviewActiveRawPath = rawPath || "";
+      reviewRawRotation = 0;
       const wrap = document.getElementById("revRawImgWrap");
       const nameEl = document.getElementById("revActiveRawName");
       const cb = document.getElementById("revActiveCheckbox");
@@ -1229,8 +1241,46 @@
       nameEl.textContent = reviewActiveRawPath.split(/[\\/]/).pop();
       cb.disabled = false;
       cb.checked = selectedRawSet.has(reviewActiveRawPath);
-      wrap.innerHTML = `<img src="/api/thumb?path=${encodeURIComponent(reviewActiveRawPath)}&size=900" alt="" />`;
+      wrap.innerHTML = `<img id="revRawImgEl" src="/api/thumb?path=${encodeURIComponent(reviewActiveRawPath)}&size=900" alt="" style="transition: transform 0.15s;" />`;
       renderReviewChips();
+    }
+
+    function rotateReviewRaw() {
+      const img = document.getElementById("revRawImgEl");
+      if (!img) return;
+      reviewRawRotation = (reviewRawRotation + 90) % 360;
+      img.style.transform = `rotate(${reviewRawRotation}deg)`;
+    }
+
+    async function findVisualSuggestionsForCurrent() {
+      const rawDir = document.getElementById("rawDir").value.trim();
+      const box = document.getElementById("revSearchResults");
+      if (!rawDir || !lastResult) return;
+      const it = lastResult.items[reviewIdx];
+      box.innerHTML = `<span style="font-size: 12px; color: #93c5fd;">⏳ Đang quét toàn bộ thư mục RAW để tìm ảnh giống nhất (thử cả góc xoay &amp; cắt viền)…</span>`;
+      try {
+        const res = await fetch("/api/visual-suggest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            raw_dir: rawDir,
+            query_path: it.query_path || "",
+            data_url: uploadedThumbMap[it.query] || "",
+            recursive: document.getElementById("optRecursive").checked,
+          })
+        });
+        const data = await res.json();
+        if (data.error) { box.innerHTML = `<span style="color:#fb7185; font-size:12px;">${escapeHtml(data.error)}</span>`; return; }
+        const cands = data.candidates || [];
+        it.candidates = cands;
+        renderReviewChips();
+        box.innerHTML = cands.map(c =>
+          `<button type="button" style="padding: 4px 10px; font-size: 12px;" onclick="setActiveReviewRaw('${escapeHtml(c.path).replace(/'/g, "\\'")}')">👁 ${escapeHtml(c.name)} (${c.similarity}%)</button>`
+        ).join("") || `<span style="font-size: 12px; color: var(--muted);">Không tìm thấy ứng viên phù hợp.</span>`;
+        if (cands.length) setActiveReviewRaw(cands[0].path);
+      } catch (e) {
+        box.innerHTML = `<span style="color:#fb7185; font-size:12px;">Lỗi: ${escapeHtml(e.message)}</span>`;
+      }
     }
 
     function toggleActiveReviewRaw(checked) {
@@ -1278,7 +1328,8 @@
       const it = lastResult.items[reviewIdx];
       document.getElementById("revCounter").textContent = `${reviewIdx + 1}/${lastResult.items.length}`;
       document.getElementById("revQueryName").textContent = it.query;
-      document.getElementById("revNoteBox").textContent = it.note || "";
+      const noteEl = document.getElementById("revNoteBox");
+      noteEl.innerHTML = (it.warning ? `<span style="color:#fbbf24; font-weight:600;">${escapeHtml(it.warning)}</span><br/>` : "") + escapeHtml(it.note || "");
 
       const cWrap = document.getElementById("revClientImgWrap");
       if (it.query_path) {

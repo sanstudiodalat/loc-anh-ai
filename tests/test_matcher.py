@@ -489,6 +489,47 @@ class TestMatcher(unittest.TestCase):
             self.assertTrue((dest_dir / "SAN08811.xmp").exists())
             self.assertFalse((dest_dir / "SAN08812.ARW").exists())
 
+    def test_visual_letterbox_and_rotated_90_and_misread_warning(self) -> None:
+        from matcher import suggest_visual_matches_for_query
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_dir = root / "RAW"
+            dest_dir = root / "OUT"
+            raw_dir.mkdir()
+
+            # Create 2 RAW previews: forest (rotated 90 deg!) and bw (different)
+            forest = self._make_sample_image("forest", size=(240, 160))
+            (raw_dir / "SAN08885.ARW").write_bytes(b"raw8885")
+            forest.rotate(90, expand=True).save(raw_dir / "SAN08885.jpg", quality=95)
+
+            (raw_dir / "SAN08886.ARW").write_bytes(b"raw8886")
+            self._make_sample_image("bw", size=(240, 160)).save(raw_dir / "SAN08886.jpg", quality=95)
+
+            # Client sends screenshot with thick black letterbox borders around upright "forest"
+            framed = Image.new("RGB", (360, 320), (0, 0, 0))
+            framed.paste(forest, (60, 80))
+
+            # 1. Suggest visual matches should rank SAN08885.ARW #1 despite 90-deg rotation & black borders
+            cands = suggest_visual_matches_for_query(raw_dir, None, framed, top_k=2)
+            self.assertEqual(cands[0]["name"], "SAN08885.ARW")
+            self.assertGreaterEqual(cands[0]["similarity"], 70.0)
+
+            # 2. If OCR misreads name as "SAN08886", visual cross-check should attach a warning
+            from unittest.mock import patch
+            import ocr_reader
+            with patch.object(ocr_reader, "extract_text_from_images", return_value={0: ["SAN08886"]}):
+                res = match_visual_and_process(
+                    raw_dir=raw_dir,
+                    dest_dir=dest_dir,
+                    client_items=[("misread_screenshot.jpg", None, framed)],
+                    use_ocr=True,
+                    allow_visual=False,
+                    action="preview",
+                )
+            self.assertEqual(res.matched_count, 1)
+            self.assertIn("Nghi ngờ đọc nhầm tên", res.items[0].warning)
+
 
 if __name__ == "__main__":
     unittest.main()
