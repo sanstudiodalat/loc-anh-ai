@@ -530,6 +530,35 @@ class TestMatcher(unittest.TestCase):
             self.assertEqual(res.matched_count, 1)
             self.assertIn("Nghi ngờ đọc nhầm tên", res.items[0].warning)
 
+    def test_export_unpicked_client_items(self) -> None:
+        from matcher import export_unpicked_client_items
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src_dir = root / "CLIENT"
+            out_dir = root / "UNPICKED"
+            src_dir.mkdir()
+
+            p1 = src_dir / "khach_1.jpg"
+            self._make_sample_image("sunset", size=(240, 160)).save(p1)
+
+            buf = BytesIO()
+            self._make_sample_image("forest", size=(240, 160)).save(buf, format="JPEG")
+            data_url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+            res = export_unpicked_client_items(
+                out_dir,
+                [
+                    {"query": "khach_1.jpg", "query_path": str(p1), "reason": "Không thấy"},
+                    {"query": "khach_2.jpg", "query_path": "", "data_url": data_url, "reason": "Nghi sai"},
+                ],
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["exported_count"], 2)
+            self.assertTrue((out_dir / "khach_1.jpg").is_file())
+            self.assertTrue((out_dir / "khach_2.jpg").is_file())
+            self.assertTrue((out_dir / "danh_sach_anh_chua_chon.txt").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

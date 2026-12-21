@@ -661,6 +661,7 @@
         <div class="row" style="flex-wrap: wrap; gap: 8px;">
           <button type="button" class="primary" onclick="transferSelected('copy')">Copy đã lọc (<span id="btnCopySelectedCount">0</span>)</button>
           <button type="button" class="danger" onclick="transferSelected('move')">Move đã lọc (<span id="btnMoveSelectedCount">0</span>)</button>
+          <button type="button" onclick="exportUnpickedToFolder()" style="border-color: rgba(245, 158, 11, 0.5); color: #fde68a;" title="Gom các ảnh khách gửi mà chưa chọn được file RAW ra thư mục riêng">📁 Xuất ảnh chưa chọn (<span id="btnUnpickedCount">0</span>)</button>
         </div>
       </div>
 
@@ -1051,11 +1052,63 @@
       renderTable();
     }
 
+    function getUnpickedItems() {
+      if (!lastResult || !lastResult.items) return [];
+      return lastResult.items.filter(it => {
+        const files = it.matched_files || [];
+        return !files.some(p => selectedRawSet.has(p));
+      });
+    }
+
     function updateSelectedCounters() {
       const n = selectedRawSet.size;
+      const u = getUnpickedItems().length;
       document.getElementById("selectedRawCount").textContent = n;
       document.getElementById("btnCopySelectedCount").textContent = n;
       document.getElementById("btnMoveSelectedCount").textContent = n;
+      document.getElementById("btnUnpickedCount").textContent = u;
+    }
+
+    async function exportUnpickedToFolder() {
+      const unpicked = getUnpickedItems();
+      if (!unpicked.length) {
+        showToast("Tất cả ảnh khách gửi đều đã chọn được file RAW!");
+        return;
+      }
+      const rawDir = document.getElementById("rawDir").value.trim();
+      const destBase = document.getElementById("destDir").value.trim();
+      const defaultOut = destBase
+        ? destBase.replace(/[\\/]+$/, "") + "/Anh_Chua_Chon_Duoc"
+        : (rawDir ? rawDir.replace(/[\\/]+$/, "") + "/Anh_Chua_Chon_Duoc" : "");
+
+      const payloadItems = unpicked.map(it => ({
+        query: it.query,
+        query_path: it.query_path || "",
+        data_url: uploadedThumbMap[it.query] || "",
+        reason: it.warning || it.note || "Chưa chọn được file RAW",
+      }));
+
+      try {
+        const res = await fetch("/api/export-unpicked", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            raw_dir: rawDir,
+            dest_dir: defaultOut,
+            items: payloadItems,
+          })
+        });
+        const data = await res.json();
+        if (data.error) { showToast(data.error); return; }
+        showToast(`Đã xuất ${data.exported_count}/${data.total_items} ảnh chưa chọn được ra thư mục riêng!`);
+        await fetch("/api/open-folder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: data.dest_dir })
+        });
+      } catch (e) {
+        showToast("Lỗi xuất ảnh: " + e.message);
+      }
     }
 
     function toggleRawSelection(rawPath, checked) {

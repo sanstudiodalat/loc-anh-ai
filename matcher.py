@@ -1068,3 +1068,54 @@ def suggest_visual_matches_for_query(
                 pass
 
 
+def export_unpicked_client_items(
+    dest_dir: Path,
+    items: list[dict],
+) -> dict:
+    """Copy or save unpicked/unmatched client photos into a dedicated folder for manual review."""
+    import base64
+
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    exported_count = 0
+    text_lines: list[str] = []
+
+    for it in items:
+        query = str(it.get("query") or "").strip() or "unknown.jpg"
+        q_path_str = str(it.get("query_path") or "").strip()
+        data_url = str(it.get("data_url") or "")
+        reason = str(it.get("reason") or "Chưa chọn được file RAW")
+        text_lines.append(f"{query}\t{reason}")
+
+        safe_name = Path(query).name
+        if not Path(safe_name).suffix:
+            safe_name = f"{safe_name}.jpg"
+
+        target = _resolve_dest_path(dest_dir, Path(safe_name), "rename")
+        if target is None:
+            continue
+
+        q_path = Path(q_path_str).expanduser() if q_path_str else None
+        if q_path is not None and q_path.is_file():
+            shutil.copy2(q_path, target)
+            exported_count += 1
+        elif "," in data_url:
+            b64 = data_url.split(",", 1)[1]
+            try:
+                target.write_bytes(base64.b64decode(b64))
+                exported_count += 1
+            except Exception:
+                pass
+
+    report_path = dest_dir / "danh_sach_anh_chua_chon.txt"
+    report_path.write_text("\n".join(text_lines), encoding="utf-8")
+
+    return {
+        "ok": True,
+        "dest_dir": str(dest_dir),
+        "exported_count": exported_count,
+        "total_items": len(items),
+        "report_file": str(report_path),
+    }
+
+
+

@@ -1,10 +1,10 @@
 {
-  "version": "1.0.8",
-  "notes": "Chống nhận diện sai: kiểm chứng chéo hình ảnh, tự cắt viền đen/xoay 4 góc, cảnh báo lệch hình & tìm lại bằng hình ảnh trong Modal Lọc kỹ",
+  "version": "1.0.9",
+  "notes": "Thêm nút xuất riêng các ảnh chưa chọn được ra thư mục Anh_Chua_Chon_Duoc",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
-      "sha256": "35a24e92333bcdc9e37b11cb92c2ae198bc49b0c65e826e365c68fed50f07a4e"
+      "sha256": "4e2c9cac019d1f44e7ba2b3f99e4e7796d0ef2ab9dc754a2bab8dd283fea1b77"
     },
     "visual_matcher.py": {
       "sha256": "764d1d409f54044172e534f4fb0c4925512c2517a62b58a87146fff557326d93"
@@ -16,7 +16,7 @@
       "sha256": "c834009cad2f2ba4fd418148bc2a397ff4bdd9367a0ac212b6864843ac1213c2"
     },
     "static/index.html": {
-      "sha256": "4f9cb540aea618488c831dde105b7e1610387ac889ee52cb2684d9b9c6368690"
+      "sha256": "b022a4a66ad0f016a962ce7c54161083168a9cccc047fe59387441813b697b81"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"

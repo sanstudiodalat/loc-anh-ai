@@ -36,6 +36,7 @@ if UPDATES_DIR.is_dir() and get_current_version()[1]:
 from matcher import (
     collect_image_paths_from_folder,
     collect_queries_from_selected_folder,
+    export_unpicked_client_items,
     match_and_process,
     match_visual_and_process,
     parse_client_text,
@@ -343,6 +344,27 @@ class PickerHandler(BaseHTTPRequestHandler):
                 return
             results = search_raw_files(raw_dir, query, recursive=recursive, limit=30)
             self._send_json({"files": results})
+            return
+
+        if self.path == "/api/export-unpicked":
+            raw_dir_str = str(body.get("raw_dir") or "").strip()
+            dest_dir_str = str(body.get("dest_dir") or "").strip()
+            items = body.get("items") or []
+            if not items:
+                self._send_json({"error": "Không có ảnh nào chưa chọn được để xuất."}, HTTPStatus.BAD_REQUEST)
+                return
+            if dest_dir_str:
+                out_dir = Path(dest_dir_str).expanduser()
+            elif raw_dir_str:
+                out_dir = Path(raw_dir_str).expanduser() / "Anh_Chua_Chon_Duoc"
+            else:
+                self._send_json({"error": "Thiếu đường dẫn thư mục lưu."}, HTTPStatus.BAD_REQUEST)
+                return
+            try:
+                res = export_unpicked_client_items(out_dir, items)
+                self._send_json(res)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return
 
         if self.path == "/api/transfer-selected":
