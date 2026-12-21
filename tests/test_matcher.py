@@ -465,6 +465,30 @@ class TestMatcher(unittest.TestCase):
             self.assertTrue((dest_dir / "SAN06012.ARW").exists())
             self.assertTrue((dest_dir / "SAN06015.ARW").exists())
 
+    def test_manual_search_and_transfer_selected(self) -> None:
+        from matcher import search_raw_files, transfer_explicit_files
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw_dir = root / "RAW"
+            dest_dir = root / "OUT"
+            raw_dir.mkdir()
+            f1 = raw_dir / "SAN08811.ARW"
+            f2 = raw_dir / "SAN08812.ARW"
+            f1.write_bytes(b"raw1")
+            (raw_dir / "SAN08811.xmp").write_bytes(b"xmp1")
+            f2.write_bytes(b"raw2")
+
+            found = search_raw_files(raw_dir, "8812")
+            self.assertEqual([x["name"] for x in found], ["SAN08812.ARW"])
+
+            # Transfer only f1 (manual pick), leaving f2 behind
+            res = transfer_explicit_files(raw_dir, dest_dir, [f1], action="copy", include_xmp=True)
+            self.assertEqual(res["copied_files_count"], 2)  # ARW + XMP
+            self.assertTrue((dest_dir / "SAN08811.ARW").exists())
+            self.assertTrue((dest_dir / "SAN08811.xmp").exists())
+            self.assertFalse((dest_dir / "SAN08812.ARW").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -40,6 +40,8 @@ from matcher import (
     match_visual_and_process,
     parse_client_text,
     scan_raw_folder,
+    search_raw_files,
+    transfer_explicit_files,
 )
 from visual_matcher import decode_image_bytes, get_or_create_thumbnail
 
@@ -147,6 +149,11 @@ class PickerHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/thumb":
             qs = parse_qs(parsed.query)
             file_str = (qs.get("path") or [""])[0]
+            try:
+                req_size = int((qs.get("size") or ["256"])[0])
+            except ValueError:
+                req_size = 256
+            req_size = max(128, min(1400, req_size))
             if not file_str:
                 self.send_error(HTTPStatus.BAD_REQUEST, "Missing path")
                 return
@@ -154,7 +161,7 @@ class PickerHandler(BaseHTTPRequestHandler):
             if not p.is_file():
                 self.send_error(HTTPStatus.NOT_FOUND, "File not found")
                 return
-            thumb = get_or_create_thumbnail(p)
+            thumb = get_or_create_thumbnail(p, max_size=req_size)
             if thumb is None or not thumb.is_file():
                 self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR, "Could not render thumbnail")
                 return
@@ -294,6 +301,57 @@ class PickerHandler(BaseHTTPRequestHandler):
             try:
                 status = activate_key(str(body.get("key") or ""))
                 self._send_json(status)
+            except Exception as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            return
+
+        if self.path == "/api/search-raw":
+            raw_dir_str = str(body.get("raw_dir") or "").strip()
+            query = str(body.get("query") or "")
+            recursive = bool(body.get("recursive", True))
+            if not raw_dir_str:
+                self._send_json({"error": "Thiếu thư mục RAW."}, HTTPStatus.BAD_REQUEST)
+                return
+            raw_dir = Path(raw_dir_str).expanduser()
+            if not raw_dir.is_dir():
+                self._send_json({"error": f"Thư mục RAW không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
+                return
+            results = search_raw_files(raw_dir, query, recursive=recursive, limit=30)
+            self._send_json({"files": results})
+            return
+
+        if self.path == "/api/transfer-selected":
+            lic = get_license_status()
+            if not lic.get("activated"):
+                self._send_json(
+                    {"error": lic.get("message") or "Vui lòng nhập Key dùng thử hoặc bản quyền để sử dụng."},
+                    HTTPStatus.FORBIDDEN,
+                )
+                return
+            raw_dir_str = str(body.get("raw_dir") or "").strip()
+            dest_dir_str = str(body.get("dest_dir") or "").strip()
+            raw_paths_str = body.get("raw_paths") or []
+            action = str(body.get("action") or "copy")
+            if not raw_dir_str:
+                self._send_json({"error": "Vui lòng chọn thư mục ảnh RAW gốc."}, HTTPStatus.BAD_REQUEST)
+                return
+            raw_dir = Path(raw_dir_str).expanduser()
+            dest_dir = Path(dest_dir_str).expanduser() if dest_dir_str else (raw_dir / "RAW_Da_Chon")
+            if not raw_paths_str:
+                self._send_json({"error": "Chưa có file RAW nào được chọn."}, HTTPStatus.BAD_REQUEST)
+                return
+            try:
+                res = transfer_explicit_files(
+                    raw_dir=raw_dir,
+                    dest_dir=dest_dir,
+                    raw_paths=[Path(str(p)) for p in raw_paths_str],
+                    recursive=bool(body.get("recursive", True)),
+                    action=action,
+                    include_xmp=bool(body.get("include_xmp", True)),
+                    include_jpg_pair=bool(body.get("include_jpg_pair", False)),
+                    conflict=str(body.get("conflict") or "skip"),
+                )
+                self._send_json(res)
             except Exception as exc:
                 self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
             return

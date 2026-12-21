@@ -93,17 +93,17 @@ def _ensure_cache_dirs() -> None:
     THUMB_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def _thumb_cache_path(src_path: Path) -> Path | None:
+def _thumb_cache_path(src_path: Path, max_size: int = _THUMB_SIZE) -> Path | None:
     try:
         stat = src_path.stat()
     except OSError:
         return None
-    key = f"{src_path.resolve()}|{stat.st_mtime_ns}|{stat.st_size}"
+    key = f"{src_path.resolve()}|{stat.st_mtime_ns}|{stat.st_size}|{max_size}"
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()
     return THUMB_CACHE_DIR / f"{digest}.jpg"
 
 
-def get_or_create_thumbnail(src_path: Path, prefer_jpg_pair: bool = True) -> Path | None:
+def get_or_create_thumbnail(src_path: Path, prefer_jpg_pair: bool = True, max_size: int = _THUMB_SIZE) -> Path | None:
     """Return a readable JPEG thumbnail path for a RAW or regular image file."""
     _ensure_cache_dirs()
     ext = src_path.suffix.lower()
@@ -117,7 +117,7 @@ def get_or_create_thumbnail(src_path: Path, prefer_jpg_pair: bool = True) -> Pat
                 decode_src = pair
                 break
 
-    cached = _thumb_cache_path(decode_src)
+    cached = _thumb_cache_path(decode_src, max_size=max_size)
     if cached is None:
         return None
     if cached.is_file() and cached.stat().st_size > 0:
@@ -128,7 +128,7 @@ def get_or_create_thumbnail(src_path: Path, prefer_jpg_pair: bool = True) -> Pat
         try:
             with Image.open(decode_src) as img:
                 img = ImageOps.exif_transpose(img).convert("RGB")
-                img.thumbnail((_THUMB_SIZE, _THUMB_SIZE), Image.Resampling.BILINEAR)
+                img.thumbnail((max_size, max_size), Image.Resampling.BILINEAR)
                 img.save(cached, format="JPEG", quality=85)
             return cached
         except Exception:
@@ -140,7 +140,7 @@ def get_or_create_thumbnail(src_path: Path, prefer_jpg_pair: bool = True) -> Pat
         if embedded is not None:
             try:
                 img = ImageOps.exif_transpose(embedded).convert("RGB")
-                img.thumbnail((_THUMB_SIZE, _THUMB_SIZE), Image.Resampling.BILINEAR)
+                img.thumbnail((max_size, max_size), Image.Resampling.BILINEAR)
                 img.save(cached, format="JPEG", quality=85)
                 return cached
             except Exception:
@@ -149,7 +149,7 @@ def get_or_create_thumbnail(src_path: Path, prefer_jpg_pair: bool = True) -> Pat
     # Fallback / RAW path: use macOS built-in sips (Apple ImageIO RAW decoder)
     if sys.platform == "darwin":
         res = subprocess.run(
-            ["sips", "-Z", str(_THUMB_SIZE), "-s", "format", "jpeg", str(decode_src), "--out", str(cached)],
+            ["sips", "-Z", str(max_size), "-s", "format", "jpeg", str(decode_src), "--out", str(cached)],
             capture_output=True,
             text=True,
             check=False,

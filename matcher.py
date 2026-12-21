@@ -887,3 +887,81 @@ def match_visual_and_process(
         errors=errors,
     )
 
+
+def search_raw_files(
+    raw_dir: Path,
+    query: str,
+    *,
+    recursive: bool = True,
+    limit: int = 30,
+) -> list[dict]:
+    """Search RAW files in raw_dir by substring (for manual picking/culling)."""
+    entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+    q = query.strip().lower()
+    out: list[dict] = []
+    for e in entries:
+        if not q or q in e.path.name.lower():
+            out.append({"path": str(e.path), "name": e.path.name})
+            if len(out) >= limit:
+                break
+    return out
+
+
+def transfer_explicit_files(
+    raw_dir: Path,
+    dest_dir: Path,
+    raw_paths: list[Path],
+    *,
+    recursive: bool = True,
+    action: str = "copy",
+    include_xmp: bool = True,
+    include_jpg_pair: bool = False,
+    conflict: str = "skip",
+) -> dict:
+    """Copy or move a manually curated list of RAW files (plus optional XMP/JPG sidecars)."""
+    if action not in {"copy", "move"}:
+        raise ValueError("Hành động phải là 'copy' hoặc 'move'.")
+    _validate_dest_dir(raw_dir, dest_dir, action, conflict)
+    entries, sidecar_map = scan_raw_folder(raw_dir, recursive=recursive, exclude_dir=dest_dir)
+    valid_paths = {e.path.resolve(): e.path for e in entries}
+
+    processed_paths: set[Path] = set()
+    errors: list[str] = []
+    copied_count = 0
+    skipped_count = 0
+    transferred_files: list[str] = []
+
+    for p in raw_paths:
+        resolved = p.expanduser().resolve()
+        src_raw = valid_paths.get(resolved) or (p if p.is_file() else None)
+        if src_raw is None:
+            errors.append(f"Không tìm thấy file: {p.name}")
+            continue
+        dummy_item = MatchItem(query=src_raw.name, status="matched")
+        c_delta, s_delta = _transfer_matched_files(
+            [src_raw],
+            sidecar_map,
+            dummy_item,
+            action=action,
+            dest_dir=dest_dir,
+            include_xmp=include_xmp,
+            include_jpg_pair=include_jpg_pair,
+            conflict=conflict,
+            processed_paths=processed_paths,
+            errors=errors,
+        )
+        copied_count += c_delta
+        skipped_count += s_delta
+        transferred_files.extend(dummy_item.copied_to)
+
+    return {
+        "ok": True,
+        "action": action,
+        "dest_dir": str(dest_dir),
+        "copied_files_count": copied_count,
+        "skipped_existing_count": skipped_count,
+        "transferred_files": transferred_files,
+        "errors": errors,
+    }
+
+

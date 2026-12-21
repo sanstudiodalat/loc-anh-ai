@@ -1,13 +1,13 @@
 {
-  "version": "1.0.6",
-  "notes": "Cập nhật model mặc định gemini-3.5-flash-lite và tự động fallback khi model cũ 404",
+  "version": "1.0.7",
+  "notes": "Thêm tính năng lọc kỹ bằng tay (chọn/bỏ từng file, phóng to so sánh cạnh nhau & tìm RAW thủ công)",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
-      "sha256": "2592ea331f4f131f5f803775f21c03b692efad3ec771e1900384470569e98fcc"
+      "sha256": "c5aa7b4a7b10a223743161e35232f0ec35b5eea16cd7accb3ccd54810f90c957"
     },
     "visual_matcher.py": {
-      "sha256": "65977b47ef39a71b81a769c2f1bdab579035abf49e6077d40260b5f02c9ceb6d"
+      "sha256": "9ee7edad933026f8267e36c933d41384913ffcc1518f8b948df7791c6bb2e8ee"
     },
     "ocr_reader.py": {
       "sha256": "ec9c5deaf230d0e2415825ba12d636f56e5094b25cbeedb559b2dc0951a88005"
@@ -16,7 +16,7 @@
       "sha256": "c834009cad2f2ba4fd418148bc2a397ff4bdd9367a0ac212b6864843ac1213c2"
     },
     "static/index.html": {
-      "sha256": "973f1abdd04ccd64cc68fe1820bd962606d8e7fefe0db8f885f68aac7b96924b"
+      "sha256": "fe66338a06dba902a13de792d94b3be34a3c7844ed0dc06eebe1e21b6158182f"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"
