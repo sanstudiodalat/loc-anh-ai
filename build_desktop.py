@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -50,6 +51,13 @@ def main() -> int:
     print("Running:", " ".join(cmd))
     res = subprocess.run(cmd, cwd=str(root), check=False)
     if res.returncode == 0:
+        # Auto-clean temporary PyInstaller build artifacts & redundant unpacked folder
+        shutil.rmtree(root / "build" / app_name, ignore_errors=True)
+        spec_file = root / f"{app_name}.spec"
+        if spec_file.is_file():
+            spec_file.unlink(missing_ok=True)
+        if sys.platform == "darwin":
+            shutil.rmtree(root / "dist" / app_name, ignore_errors=True)
         print(f"\nBuild thành công! Kiểm tra thư mục dist/{app_name}")
     else:
         print("\nBuild thất bại. Hãy chắc chắn đã cài PyInstaller: pip install pyinstaller", file=sys.stderr)

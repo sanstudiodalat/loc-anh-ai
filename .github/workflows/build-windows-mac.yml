@@ -68,3 +68,14 @@ jobs:
             artifacts/Loc-Anh-AI-Windows-EXE/*.exe
             artifacts/Loc-Anh-AI-macOS-APP/*.zip
           generate_release_notes: true
+      - name: Cleanup old releases and tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CURRENT_TAG="${GITHUB_REF#refs/tags/}"
+          for old in $(gh release list --limit 50 --json tagName -q '.[].tagName'); do
+            if [ "$old" != "$CURRENT_TAG" ]; then
+              gh release delete "$old" --yes || true
+              git push origin ":refs/tags/$old" || true
+            fi
+          done

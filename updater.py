@@ -40,13 +40,15 @@ def parse_version(v: str) -> tuple[int, ...]:
 
 
 def get_current_version() -> tuple[str, bool]:
-    """Return (active_version, is_hot_updated)."""
+    """Return (active_version, is_hot_updated). Auto-cleans stale hot-updates <= BUNDLED_VERSION."""
     if LOCAL_MANIFEST_FILE.is_file():
         try:
             data = json.loads(LOCAL_MANIFEST_FILE.read_text(encoding="utf-8"))
             ver = str(data.get("version") or BUNDLED_VERSION)
             if parse_version(ver) > parse_version(BUNDLED_VERSION):
                 return ver, True
+            # Stale or already-bundled hot-update: clean up automatically
+            shutil.rmtree(UPDATES_DIR, ignore_errors=True)
         except Exception:
             pass
     return BUNDLED_VERSION, False
