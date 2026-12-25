@@ -1,10 +1,10 @@
 {
-  "version": "1.0.9",
-  "notes": "Thêm nút xuất riêng các ảnh chưa chọn được ra thư mục Anh_Chua_Chon_Duoc",
+  "version": "1.0.10",
+  "notes": "Bổ sung lọc file JPG và lọc cả RAW + JPG",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
-      "sha256": "4e2c9cac019d1f44e7ba2b3f99e4e7796d0ef2ab9dc754a2bab8dd283fea1b77"
+      "sha256": "412316c6a7991ceedfed7ef694b059b6dfdf194641d0868a550a84cf8278d673"
     },
     "visual_matcher.py": {
       "sha256": "764d1d409f54044172e534f4fb0c4925512c2517a62b58a87146fff557326d93"
@@ -16,7 +16,7 @@
       "sha256": "c834009cad2f2ba4fd418148bc2a397ff4bdd9367a0ac212b6864843ac1213c2"
     },
     "static/index.html": {
-      "sha256": "b022a4a66ad0f016a962ce7c54161083168a9cccc047fe59387441813b697b81"
+      "sha256": "8ebde17c989f42e547e3b5e19eb73253f55da26101bb8677ee82a2f256c275cf"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"

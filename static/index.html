@@ -524,17 +524,25 @@
       </div>
     </header>
 
-    <!-- STEP 1: RAW FOLDER -->
+    <!-- STEP 1: SOURCE FOLDER -->
     <div class="card">
       <div class="card-title">
-        <span><span class="step-badge">1</span>Thư mục chứa ảnh RAW gốc</span>
+        <span><span class="step-badge">1</span>Thư mục chứa ảnh gốc (RAW / JPG)</span>
+        <div class="row" style="gap: 8px;">
+          <span style="font-size: 12px; color: var(--muted);">Loại file lọc:</span>
+          <select id="optSourceFilter" onchange="onSourceFilterChange()" style="width: auto; padding: 5px 10px; font-size: 12.5px;">
+            <option value="raw" selected>Chỉ lọc ảnh RAW</option>
+            <option value="jpg">Chỉ lọc ảnh JPG</option>
+            <option value="both">Lọc cả RAW + JPG</option>
+          </select>
+        </div>
       </div>
       <div class="row">
-        <input type="text" id="rawDir" placeholder="/Users/.../Anh_RAW_Goc" />
-        <button type="button" onclick="pickFolder('rawDir', 'Chọn thư mục chứa ảnh RAW gốc', true)">Chọn thư mục…</button>
+        <input type="text" id="rawDir" placeholder="/Users/.../Anh_Goc" />
+        <button type="button" onclick="pickFolder('rawDir', 'Chọn thư mục chứa ảnh gốc (RAW / JPG)', true)">Chọn thư mục…</button>
         <button type="button" onclick="scanRaw()">Quét</button>
       </div>
-      <div id="rawScanInfo" class="scan-info">Hỗ trợ CR2, CR3, NEF, ARW, RAF, DNG, ORF, RW2, PEF, SRW…</div>
+      <div id="rawScanInfo" class="scan-info">Hỗ trợ CR2, CR3, NEF, ARW, RAF, DNG, ORF, RW2, PEF, SRW và JPG/JPEG…</div>
     </div>
 
     <!-- STEP 2: CLIENT INPUT -->
@@ -858,22 +866,33 @@
       }
     }
 
+    function getSourceFilter() {
+      return document.getElementById("optSourceFilter").value || "raw";
+    }
+
+    function onSourceFilterChange() {
+      if (document.getElementById("rawDir").value.trim()) {
+        scanRaw();
+      }
+    }
+
     async function scanRaw() {
       const rawDir = document.getElementById("rawDir").value.trim();
       const recursive = document.getElementById("optRecursive").checked;
+      const sourceFilter = getSourceFilter();
       const infoEl = document.getElementById("rawScanInfo");
       if (!rawDir) {
         infoEl.className = "scan-info err";
-        infoEl.textContent = "Vui lòng nhập hoặc chọn thư mục RAW.";
+        infoEl.textContent = "Vui lòng nhập hoặc chọn thư mục ảnh gốc.";
         return;
       }
       infoEl.className = "scan-info";
-      infoEl.textContent = "Đang quét thư mục RAW…";
+      infoEl.textContent = "Đang quét thư mục ảnh gốc…";
       try {
         const res = await fetch("/api/scan-raw", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw_dir: rawDir, recursive })
+          body: JSON.stringify({ raw_dir: rawDir, recursive, source_filter: sourceFilter })
         });
         const data = await res.json();
         if (data.error) {
@@ -884,8 +903,8 @@
         const exts = Object.entries(data.extensions).map(([k, v]) => `${k}: ${v}`).join(", ");
         infoEl.className = data.total > 0 ? "scan-info ok" : "scan-info err";
         infoEl.textContent = data.total > 0
-          ? `Tìm thấy ${data.total} ảnh RAW (${exts})`
-          : "Không tìm thấy file RAW nào trong thư mục này.";
+          ? `Tìm thấy ${data.total} ảnh (${exts})`
+          : "Không tìm thấy file ảnh phù hợp trong thư mục này.";
         const destInput = document.getElementById("destDir");
         if (!destInput.value.trim() && data.suggested_dest) {
           destInput.value = data.suggested_dest;
@@ -980,6 +999,7 @@
         use_gemini: useGemini,
         allow_visual: allowVisual,
         min_similarity: Number(document.getElementById("optSimilarity").value || 75),
+        source_filter: getSourceFilter(),
         recursive: document.getElementById("optRecursive").checked,
         allow_suffix_match: document.getElementById("optSuffix").checked,
         include_xmp: document.getElementById("optXmp").checked,
@@ -1150,6 +1170,7 @@
             dest_dir: destDir,
             raw_paths: Array.from(selectedRawSet),
             action,
+            source_filter: getSourceFilter(),
             recursive: document.getElementById("optRecursive").checked,
             include_xmp: document.getElementById("optXmp").checked,
             include_jpg_pair: document.getElementById("optJpg").checked,
@@ -1319,6 +1340,7 @@
             raw_dir: rawDir,
             query_path: it.query_path || "",
             data_url: uploadedThumbMap[it.query] || "",
+            source_filter: getSourceFilter(),
             recursive: document.getElementById("optRecursive").checked,
           })
         });
@@ -1406,7 +1428,7 @@
         const res = await fetch("/api/search-raw", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw_dir: rawDir, query: q || "", recursive: document.getElementById("optRecursive").checked })
+          body: JSON.stringify({ raw_dir: rawDir, query: q || "", source_filter: getSourceFilter(), recursive: document.getElementById("optRecursive").checked })
         });
         const data = await res.json();
         const files = data.files || [];

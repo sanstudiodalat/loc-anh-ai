@@ -559,6 +559,47 @@ class TestMatcher(unittest.TestCase):
             self.assertTrue((out_dir / "khach_2.jpg").is_file())
             self.assertTrue((out_dir / "danh_sach_anh_chua_chon.txt").is_file())
 
+    def test_jpg_and_both_source_filter(self) -> None:
+        from matcher import resolve_source_extensions
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src_dir = root / "SRC"
+            out_jpg = root / "OUT_JPG"
+            out_both = root / "OUT_BOTH"
+            src_dir.mkdir()
+
+            (src_dir / "SAN01001.ARW").write_bytes(b"arw1")
+            self._make_sample_image("sunset", size=(240, 160)).save(src_dir / "SAN01001.JPG")
+            self._make_sample_image("forest", size=(240, 160)).save(src_dir / "SAN01002.jpg")
+
+            # 1. JPG-only filter
+            res_jpg = match_and_process(
+                raw_dir=src_dir,
+                dest_dir=out_jpg,
+                queries=["SAN01001", "1002"],
+                action="copy",
+                raw_extensions=resolve_source_extensions("jpg"),
+            )
+            self.assertEqual(res_jpg.total_raw_scanned, 2)
+            self.assertEqual(res_jpg.matched_count, 2)
+            self.assertTrue((out_jpg / "SAN01001.JPG").is_file())
+            self.assertTrue((out_jpg / "SAN01002.jpg").is_file())
+            self.assertFalse((out_jpg / "SAN01001.ARW").exists())
+
+            # 2. Both RAW + JPG filter
+            res_both = match_and_process(
+                raw_dir=src_dir,
+                dest_dir=out_both,
+                queries=["SAN01001"],
+                action="copy",
+                raw_extensions=resolve_source_extensions("both"),
+            )
+            self.assertEqual(res_both.total_raw_scanned, 3)
+            self.assertEqual(res_both.matched_count, 1)
+            self.assertTrue((out_both / "SAN01001.ARW").is_file())
+            self.assertTrue((out_both / "SAN01001.JPG").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

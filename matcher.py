@@ -43,7 +43,19 @@ IMAGE_EXTENSIONS = {
     ".bmp",
 }
 
+JPG_EXTENSIONS = {".jpg", ".jpeg"}
+
 SIDECAR_EXTENSIONS = {".xmp"}
+
+
+def resolve_source_extensions(source_filter: str = "raw") -> set[str]:
+    """Return target extensions based on source_filter: 'raw', 'jpg', or 'both'."""
+    mode = (source_filter or "raw").strip().lower()
+    if mode == "jpg":
+        return set(JPG_EXTENSIONS)
+    if mode == "both":
+        return RAW_EXTENSIONS | JPG_EXTENSIONS
+    return set(RAW_EXTENSIONS)
 
 _EDIT_SUFFIX_RE = re.compile(
     r"(?:\s*\(\d+\)|\s+copy|[-_](?:edited|edit|copy|web|compressed|export|final|resize|resized))+$",
@@ -946,9 +958,10 @@ def search_raw_files(
     *,
     recursive: bool = True,
     limit: int = 30,
+    raw_extensions: set[str] | None = None,
 ) -> list[dict]:
-    """Search RAW files in raw_dir by substring (for manual picking/culling)."""
-    entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+    """Search RAW/JPG files in raw_dir by substring (for manual picking/culling)."""
+    entries, _ = scan_raw_folder(raw_dir, recursive=recursive, extensions=raw_extensions)
     q = query.strip().lower()
     out: list[dict] = []
     for e in entries:
@@ -969,12 +982,13 @@ def transfer_explicit_files(
     include_xmp: bool = True,
     include_jpg_pair: bool = False,
     conflict: str = "skip",
+    raw_extensions: set[str] | None = None,
 ) -> dict:
-    """Copy or move a manually curated list of RAW files (plus optional XMP/JPG sidecars)."""
+    """Copy or move a manually curated list of RAW/JPG files (plus optional XMP/JPG sidecars)."""
     if action not in {"copy", "move"}:
         raise ValueError("Hành động phải là 'copy' hoặc 'move'.")
     _validate_dest_dir(raw_dir, dest_dir, action, conflict)
-    entries, sidecar_map = scan_raw_folder(raw_dir, recursive=recursive, exclude_dir=dest_dir)
+    entries, sidecar_map = scan_raw_folder(raw_dir, recursive=recursive, extensions=raw_extensions, exclude_dir=dest_dir)
     valid_paths = {e.path.resolve(): e.path for e in entries}
 
     processed_paths: set[Path] = set()
@@ -1024,8 +1038,9 @@ def suggest_visual_matches_for_query(
     *,
     recursive: bool = True,
     top_k: int = 6,
+    raw_extensions: set[str] | None = None,
 ) -> list[dict]:
-    """Find top visual RAW candidates for a single client image (used when OCR/Gemini misreads)."""
+    """Find top visual RAW/JPG candidates for a single client image (used when OCR/Gemini misreads)."""
     import numpy as np
     from PIL import Image
     from visual_matcher import (
@@ -1043,7 +1058,7 @@ def suggest_visual_matches_for_query(
         return []
 
     try:
-        entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+        entries, _ = scan_raw_folder(raw_dir, recursive=recursive, extensions=raw_extensions)
         raw_paths = [e.path for e in entries]
         sig_index = build_raw_visual_index(raw_paths)
         indexed_paths = [p for p in raw_paths if p in sig_index]

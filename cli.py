@@ -12,6 +12,7 @@ from matcher import (
     match_and_process,
     match_visual_and_process,
     parse_client_text,
+    resolve_source_extensions,
     scan_raw_folder,
 )
 
@@ -32,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-suffix", action="store_true", help="Không khớp theo số đuôi")
     parser.add_argument("--no-xmp", action="store_true", help="Không kèm file .xmp")
     parser.add_argument("--with-jpg", action="store_true", help="Kèm file .jpg cùng tên trong thư mục RAW")
+    parser.add_argument("--source-type", choices=["raw", "jpg", "both"], default="raw", help="Loại file cần lọc: raw, jpg, hoặc both")
     parser.add_argument("--visual", action="store_true", help="Tìm ảnh giống bằng hình ảnh (khi Messenger/Zalo làm mất tên file)")
     parser.add_argument("--min-similarity", type=float, default=75.0, help="Ngưỡng độ giống tối thiểu %% (mặc định: 75)")
     parser.add_argument("--conflict", choices=["skip", "overwrite", "rename"], default="skip")
@@ -44,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
 
     dest_dir = Path(args.dest_dir).expanduser() if args.dest_dir else (raw_dir / "RAW_Da_Chon")
     recursive = not args.no_recursive
+    target_exts = resolve_source_extensions(args.source_type)
 
     if args.selected_dir:
         sel_dir = Path(args.selected_dir).expanduser()
@@ -62,17 +65,18 @@ def main(argv: list[str] | None = None) -> int:
                 include_xmp=not args.no_xmp,
                 include_jpg_pair=args.with_jpg,
                 conflict=args.conflict,
+                raw_extensions=target_exts,
             )
             queries = []
         else:
             queries = collect_queries_from_selected_folder(sel_dir, recursive=recursive)
     elif args.list_file:
         text = Path(args.list_file).expanduser().read_text(encoding="utf-8")
-        entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+        entries, _ = scan_raw_folder(raw_dir, recursive=recursive, extensions=target_exts)
         known = {e.stem_lower for e in entries} | {e.clean_stem_lower for e in entries}
         queries = parse_client_text(text, known_stems=known)
     else:
-        entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+        entries, _ = scan_raw_folder(raw_dir, recursive=recursive, extensions=target_exts)
         known = {e.stem_lower for e in entries} | {e.clean_stem_lower for e in entries}
         queries = parse_client_text(" ".join(args.names), known_stems=known)
 
@@ -87,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
             include_xmp=not args.no_xmp,
             include_jpg_pair=args.with_jpg,
             conflict=args.conflict,
+            raw_extensions=target_exts,
         )
 
     print(f"Tổng RAW quét: {res.total_raw_scanned}")

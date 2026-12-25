@@ -40,6 +40,7 @@ from matcher import (
     match_and_process,
     match_visual_and_process,
     parse_client_text,
+    resolve_source_extensions,
     scan_raw_folder,
     search_raw_files,
     suggest_visual_matches_for_query,
@@ -258,14 +259,16 @@ class PickerHandler(BaseHTTPRequestHandler):
         if self.path == "/api/scan-raw":
             raw_dir_str = str(body.get("raw_dir") or "").strip()
             recursive = bool(body.get("recursive", True))
+            source_filter = str(body.get("source_filter") or "raw")
+            target_exts = resolve_source_extensions(source_filter)
             if not raw_dir_str:
-                self._send_json({"error": "Vui lòng nhập đường dẫn thư mục ảnh RAW."}, HTTPStatus.BAD_REQUEST)
+                self._send_json({"error": "Vui lòng nhập đường dẫn thư mục ảnh gốc."}, HTTPStatus.BAD_REQUEST)
                 return
             raw_dir = Path(raw_dir_str).expanduser()
             if not raw_dir.is_dir():
-                self._send_json({"error": f"Thư mục RAW không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
+                self._send_json({"error": f"Thư mục ảnh gốc không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
                 return
-            entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+            entries, _ = scan_raw_folder(raw_dir, recursive=recursive, extensions=target_exts)
             ext_counts: dict[str, int] = {}
             for e in entries:
                 ext = e.path.suffix.upper()
@@ -273,7 +276,7 @@ class PickerHandler(BaseHTTPRequestHandler):
             self._send_json({
                 "total": len(entries),
                 "extensions": ext_counts,
-                "suggested_dest": str(raw_dir / "RAW_Da_Chon"),
+                "suggested_dest": str(raw_dir / ("JPG_Da_Chon" if source_filter == "jpg" else "RAW_Da_Chon")),
             })
             return
 
@@ -312,12 +315,13 @@ class PickerHandler(BaseHTTPRequestHandler):
             query_path_str = str(body.get("query_path") or "").strip()
             data_url = str(body.get("data_url") or "")
             recursive = bool(body.get("recursive", True))
+            target_exts = resolve_source_extensions(str(body.get("source_filter") or "raw"))
             if not raw_dir_str:
-                self._send_json({"error": "Thiếu thư mục RAW."}, HTTPStatus.BAD_REQUEST)
+                self._send_json({"error": "Thiếu thư mục ảnh gốc."}, HTTPStatus.BAD_REQUEST)
                 return
             raw_dir = Path(raw_dir_str).expanduser()
             if not raw_dir.is_dir():
-                self._send_json({"error": f"Thư mục RAW không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
+                self._send_json({"error": f"Thư mục ảnh gốc không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
                 return
             c_path = Path(query_path_str).expanduser() if query_path_str else None
             c_img = None
@@ -325,7 +329,9 @@ class PickerHandler(BaseHTTPRequestHandler):
                 b64 = data_url.split(",", 1)[1]
                 c_img = decode_image_bytes(base64.b64decode(b64), "query.jpg")
             try:
-                cands = suggest_visual_matches_for_query(raw_dir, c_path, c_img, recursive=recursive, top_k=6)
+                cands = suggest_visual_matches_for_query(
+                    raw_dir, c_path, c_img, recursive=recursive, top_k=6, raw_extensions=target_exts
+                )
                 self._send_json({"candidates": cands})
             except Exception as exc:
                 self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
@@ -335,14 +341,15 @@ class PickerHandler(BaseHTTPRequestHandler):
             raw_dir_str = str(body.get("raw_dir") or "").strip()
             query = str(body.get("query") or "")
             recursive = bool(body.get("recursive", True))
+            target_exts = resolve_source_extensions(str(body.get("source_filter") or "raw"))
             if not raw_dir_str:
-                self._send_json({"error": "Thiếu thư mục RAW."}, HTTPStatus.BAD_REQUEST)
+                self._send_json({"error": "Thiếu thư mục ảnh gốc."}, HTTPStatus.BAD_REQUEST)
                 return
             raw_dir = Path(raw_dir_str).expanduser()
             if not raw_dir.is_dir():
-                self._send_json({"error": f"Thư mục RAW không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
+                self._send_json({"error": f"Thư mục ảnh gốc không tồn tại: {raw_dir}"}, HTTPStatus.BAD_REQUEST)
                 return
-            results = search_raw_files(raw_dir, query, recursive=recursive, limit=30)
+            results = search_raw_files(raw_dir, query, recursive=recursive, limit=30, raw_extensions=target_exts)
             self._send_json({"files": results})
             return
 
@@ -397,6 +404,7 @@ class PickerHandler(BaseHTTPRequestHandler):
                     include_xmp=bool(body.get("include_xmp", True)),
                     include_jpg_pair=bool(body.get("include_jpg_pair", False)),
                     conflict=str(body.get("conflict") or "skip"),
+                    raw_extensions=resolve_source_extensions(str(body.get("source_filter") or "raw")),
                 )
                 self._send_json(res)
             except Exception as exc:
@@ -472,6 +480,8 @@ class PickerHandler(BaseHTTPRequestHandler):
         use_gemini = bool(body.get("use_gemini", False))
         allow_visual = bool(body.get("allow_visual", True))
         min_similarity = float(body.get("min_similarity", 75.0))
+        source_filter = str(body.get("source_filter") or "raw")
+        target_exts = resolve_source_extensions(source_filter)
 
         if not raw_dir_str:
             self._send_json({"error": "Vui lòng chọn thư mục chứa ảnh RAW gốc."}, HTTPStatus.BAD_REQUEST)
@@ -533,6 +543,7 @@ class PickerHandler(BaseHTTPRequestHandler):
                     include_xmp=include_xmp,
                     include_jpg_pair=include_jpg_pair,
                     conflict=conflict,
+                    raw_extensions=target_exts,
                 )
             except Exception as exc:
                 self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
@@ -548,7 +559,7 @@ class PickerHandler(BaseHTTPRequestHandler):
         queries: list[str] = []
         if mode == "text":
             client_text = str(body.get("client_text") or "")
-            entries, _ = scan_raw_folder(raw_dir, recursive=recursive)
+            entries, _ = scan_raw_folder(raw_dir, recursive=recursive, extensions=target_exts)
             known_stems = {e.stem_lower for e in entries} | {e.clean_stem_lower for e in entries}
             queries = parse_client_text(client_text, known_stems=known_stems)
         elif mode == "folder":
@@ -586,6 +597,7 @@ class PickerHandler(BaseHTTPRequestHandler):
                 include_xmp=include_xmp,
                 include_jpg_pair=include_jpg_pair,
                 conflict=conflict,
+                raw_extensions=target_exts,
             )
         except Exception as exc:
             self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
@@ -606,7 +618,7 @@ def _bind_server(host: str, port: int) -> ThreadingHTTPServer:
     raise RuntimeError("Không thể mở cổng mạng cục bộ cho server.")
 
 
-def start_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
+def start_server(host: str = "127.0.0.1", port: int = 8768, open_browser: bool = True) -> None:
     server = _bind_server(host, port)
     actual_port = server.server_address[1]
     url = f"http://{host}:{actual_port}"
@@ -622,7 +634,7 @@ def start_server(host: str = "127.0.0.1", port: int = 8765, open_browser: bool =
         server.server_close()
 
 
-def start_desktop_app(host: str = "127.0.0.1", port: int = 8765) -> None:
+def start_desktop_app(host: str = "127.0.0.1", port: int = 8768) -> None:
     """Run server in background thread and render UI inside a native desktop window (no browser)."""
     server = _bind_server(host, port)
     actual_port = server.server_address[1]
@@ -698,7 +710,7 @@ def start_desktop_app(host: str = "127.0.0.1", port: int = 8765) -> None:
 if __name__ == "__main__":
     import multiprocessing
     multiprocessing.freeze_support()
-    port_arg = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8765
+    port_arg = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8768
     if getattr(sys, "frozen", False) or "--gui" in sys.argv:
         try:
             start_desktop_app(port=port_arg)
