@@ -1,6 +1,6 @@
 {
-  "version": "1.0.10",
-  "notes": "Bổ sung lọc file JPG và lọc cả RAW + JPG",
+  "version": "1.0.11",
+  "notes": "Thêm ô chọn thư mục đích riêng khi Di chuyển (Move) ảnh",
   "base_url": "https://raw.githubusercontent.com/sanstudiodalat-dot/loc-anh-ai/main/",
   "files": {
     "matcher.py": {
@@ -16,7 +16,7 @@
       "sha256": "c834009cad2f2ba4fd418148bc2a397ff4bdd9367a0ac212b6864843ac1213c2"
     },
     "static/index.html": {
-      "sha256": "8ebde17c989f42e547e3b5e19eb73253f55da26101bb8677ee82a2f256c275cf"
+      "sha256": "a9ee6575c1e2f69435cccbaecb41bc2c6c9173877a3f1bd7dfb636abcdf37fb9"
     },
     "static/logo.png": {
       "sha256": "42e2764a6ca4ca235242364450c27e43452c6c8a4a5d7e9c6aca66782f768f09"

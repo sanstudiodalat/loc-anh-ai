@@ -607,12 +607,19 @@
     <!-- STEP 3: DESTINATION & OPTIONS -->
     <div class="card">
       <div class="card-title">
-        <span><span class="step-badge">3</span>Thư mục lưu ảnh RAW đã lọc &amp; Tùy chọn</span>
+        <span><span class="step-badge">3</span>Thư mục lưu / di chuyển ảnh đã lọc &amp; Tùy chọn</span>
       </div>
+      <div style="font-size: 12px; color: var(--muted); margin-bottom: 5px;">Thư mục lưu khi Copy:</div>
       <div class="row">
-        <input type="text" id="destDir" placeholder="Mặc định: <Thư mục RAW>/RAW_Da_Chon" />
-        <button type="button" onclick="pickFolder('destDir', 'Chọn thư mục lưu ảnh RAW đã lọc')">Chọn thư mục…</button>
-        <button type="button" onclick="openDestFolder()">Mở thư mục</button>
+        <input type="text" id="destDir" placeholder="Mặc định: <Thư mục gốc>/RAW_Da_Chon" />
+        <button type="button" onclick="pickFolder('destDir', 'Chọn thư mục lưu ảnh đã lọc')">Chọn thư mục…</button>
+        <button type="button" onclick="openDestFolder('destDir')">Mở thư mục</button>
+      </div>
+      <div style="font-size: 12px; color: #fda4af; margin-top: 10px; margin-bottom: 5px;">Thư mục đích khi Di chuyển (Move) — tuỳ chọn riêng:</div>
+      <div class="row">
+        <input type="text" id="moveDestDir" placeholder="Để trống nếu dùng chung thư mục Copy ở trên — hoặc chọn thư mục riêng…" />
+        <button type="button" onclick="pickFolder('moveDestDir', 'Chọn thư mục đích cần Di chuyển (Move) ảnh tới')">Chọn thư mục…</button>
+        <button type="button" onclick="openDestFolder('moveDestDir')">Mở thư mục</button>
       </div>
 
       <div class="options-grid" style="margin-top: 14px;">
@@ -972,15 +979,29 @@
       if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
     });
 
-    function confirmMove() {
-      if (confirm("Di chuyển (Move) sẽ chuyển file RAW gốc sang thư mục mới. Bạn chắc chắn muốn Move thay vì Copy?")) {
+    function getEffectiveDestDir(action) {
+      if (action === "move") {
+        const mv = document.getElementById("moveDestDir").value.trim();
+        if (mv) return mv;
+      }
+      return document.getElementById("destDir").value.trim();
+    }
+
+    async function confirmMove() {
+      let target = getEffectiveDestDir("move");
+      if (!target) {
+        await pickFolder("moveDestDir", "Chọn thư mục đích cần Di chuyển (Move) ảnh tới");
+        target = getEffectiveDestDir("move");
+        if (!target) return;
+      }
+      if (confirm(`Di chuyển (Move) sẽ chuyển file gốc sang:\n${target}\n\nBạn chắc chắn muốn Move thay vì Copy?`)) {
         runPicker("move");
       }
     }
 
     async function runPicker(action) {
       const rawDir = document.getElementById("rawDir").value.trim();
-      const destDir = document.getElementById("destDir").value.trim();
+      const destDir = getEffectiveDestDir(action);
       const useOcr = currentMode !== "text" && document.getElementById("optOcr").checked;
       const useGemini = currentMode !== "text" && document.getElementById("optGemini").checked;
       const allowVisual = currentMode !== "text" && document.getElementById("optVisual").checked;
@@ -1153,14 +1174,21 @@
 
     async function transferSelected(action) {
       if (selectedRawSet.size === 0) {
-        showToast("Chưa chọn file RAW nào để xử lý.");
-        return;
-      }
-      if (action === "move" && !confirm(`Di chuyển ${selectedRawSet.size} file RAW đã chọn sang thư mục đích?`)) {
+        showToast("Chưa chọn file nào để xử lý.");
         return;
       }
       const rawDir = document.getElementById("rawDir").value.trim();
-      const destDir = document.getElementById("destDir").value.trim();
+      let destDir = getEffectiveDestDir(action);
+      if (action === "move") {
+        if (!destDir) {
+          await pickFolder("moveDestDir", "Chọn thư mục đích cần Di chuyển (Move) ảnh tới");
+          destDir = getEffectiveDestDir("move");
+          if (!destDir) return;
+        }
+        if (!confirm(`Di chuyển ${selectedRawSet.size} file đã chọn sang:\n${destDir}?`)) {
+          return;
+        }
+      }
       try {
         const res = await fetch("/api/transfer-selected", {
           method: "POST",
@@ -1486,8 +1514,8 @@
       URL.revokeObjectURL(url);
     }
 
-    async function openDestFolder() {
-      const destDir = document.getElementById("destDir").value.trim();
+    async function openDestFolder(inputId = "destDir") {
+      const destDir = document.getElementById(inputId).value.trim() || document.getElementById("destDir").value.trim();
       if (!destDir) { showToast("Chưa có đường dẫn thư mục đích."); return; }
       const res = await fetch("/api/open-folder", {
         method: "POST",
